@@ -21,6 +21,7 @@ public class HurtSoundEvents {
         if (event.getAmount() <= 0) return;
 
         EntityCustomNpc npc = (EntityCustomNpc) event.getEntity();
+        if (npc.isKilled() || npc.getHealth() <= 0) return;
         ICustomModelData data = npc.getCapability(CustomModelDataProvider.DATA_CAP, null);
         if (data == null) return;
 

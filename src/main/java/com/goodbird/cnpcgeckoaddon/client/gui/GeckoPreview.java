@@ -6,7 +6,6 @@ import com.goodbird.cnpcgeckoaddon.data.CustomModelDataProvider;
 import com.goodbird.cnpcgeckoaddon.data.ICustomModelData;
 import com.goodbird.cnpcgeckoaddon.entity.EntityCustomModel;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.*;
 import net.minecraft.util.ResourceLocation;
@@ -24,7 +23,6 @@ import software.bernie.geckolib3.geo.render.built.*;
 import software.bernie.geckolib3.resource.GeckoLibCache;
 import software.bernie.geckolib3.util.MatrixStack;
 import javax.vecmath.Vector4f;
-import java.util.Locale;
 
 /** A detached visual entity. No world insertion, NPC reference or business callbacks. */
 public final class GeckoPreview {
@@ -48,7 +46,7 @@ public final class GeckoPreview {
 
     public void render(int x, int y, int w, int h, EntityNPCInterface npc, String model,
                        String animFile, ResourceLocation texture, ResourceLocation overlay,
-                       String animation, float rotation, float zoom) {
+                       String animation, float rotation, float zoom, boolean screenClip) {
         entity.modelResLoc = EditorResources.parse(model);
         entity.animResLoc = EditorResources.parse(animFile);
         entity.textureResLoc = texture;
@@ -81,20 +79,22 @@ public final class GeckoPreview {
         float bw = Math.max(0.1F, bounds[3] - bounds[0]);
         float bh = Math.max(0.1F, bounds[4] - bounds[1]);
         float bd = Math.max(0.1F, bounds[5] - bounds[2]);
-        float scale = Math.min((w - 20) / (float)Math.hypot(bw, bd), (h - 68) / bh) * 0.85F * zoom;
+        float scale = Math.min(Math.max(1, w - 20) / (float)Math.hypot(bw, bd), Math.max(1, h - 12) / bh) * 0.85F * zoom;
         Minecraft mc = Minecraft.getMinecraft();
         int factor = new ScaledResolution(mc).getScaleFactor();
         float lightX = OpenGlHelper.lastBrightnessX, lightY = OpenGlHelper.lastBrightnessY;
         GL11.glPushAttrib(GL11.GL_SCISSOR_BIT);
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(x * factor, mc.displayHeight - (y + h) * factor, w * factor, h * factor);
+        if (screenClip) {
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            GL11.glScissor(x * factor, mc.displayHeight - (y + h) * factor, w * factor, h * factor);
+        }
         GlStateManager.pushMatrix();
         try {
             GlStateManager.enableDepth();
             GlStateManager.enableColorMaterial();
             RenderHelper.enableStandardItemLighting();
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
-            GlStateManager.translate(x + w / 2F, y + (h - 48) / 2F, 100F);
+            GlStateManager.translate(x + w / 2F, y + h / 2F, 100F);
             GlStateManager.scale(scale, -scale, scale);
             GlStateManager.rotate(rotation, 0, 1, 0);
             // RenderCustomModel applies a half turn around Y.
@@ -113,22 +113,10 @@ public final class GeckoPreview {
             GlStateManager.disableDepth();
             GL11.glPopAttrib();
         }
-        float diagram = Math.min(25F / Math.max(bh, Math.max(config.getHeight(), 0.1F)),
-                (w - 18F) / Math.max(bw, Math.max(config.getWidth(), 0.1F)));
-        int foot = y + h - 20, cx = x + w / 2;
-        outline(cx, foot, bw * diagram, bh * diagram, 0xffeeeeee);
-        outline(cx, foot, config.getWidth() * diagram, config.getHeight() * diagram, 0xff77dd77);
-        mc.fontRenderer.drawString(String.format(Locale.ROOT, "A %.2f x %.2f", bw, bh), x + 4, y + h - 18, 0xeeeeee);
-        mc.fontRenderer.drawString(String.format(Locale.ROOT, "B %.2f x %.2f", config.getWidth(), config.getHeight()), x + 4, y + h - 9, 0x77dd77);
     }
 
-    private static void outline(int cx, int foot, float w, float h, int color) {
-        int x = Math.round(cx - w / 2), right = Math.round(cx + w / 2), top = Math.round(foot - h);
-        Gui.drawRect(x, top, right + 1, top + 1, color);
-        Gui.drawRect(x, foot, right + 1, foot + 1, color);
-        Gui.drawRect(x, top, x + 1, foot, color);
-        Gui.drawRect(right, top, right + 1, foot, color);
-    }
+    public float modelWidth() { return Math.max(0.1F, bounds[3] - bounds[0]); }
+    public float modelHeight() { return Math.max(0.1F, bounds[4] - bounds[1]); }
 
     private static void measure(GeoBone bone, MatrixStack stack, float[] box) {
         BoneSnapshot pose = bone.getInitialSnapshot();

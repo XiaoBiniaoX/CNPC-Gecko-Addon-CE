@@ -21,6 +21,7 @@ public class PacketSyncAnimation implements IMessage, IMessageHandler<PacketSync
     public AnimationBuilder builder;
     public int entityId;
     public boolean asHurt;
+    public boolean asDeath;
     public PacketSyncAnimation(){
 
     }
@@ -40,6 +41,7 @@ public class PacketSyncAnimation implements IMessage, IMessageHandler<PacketSync
         }catch (Exception ignored){ }
         buf.writeInt(entityId);
         buf.writeBoolean(asHurt);
+        buf.writeBoolean(asDeath);
     }
 
     @Override
@@ -51,6 +53,7 @@ public class PacketSyncAnimation implements IMessage, IMessageHandler<PacketSync
         if (buf.isReadable()) {
             asHurt = buf.readBoolean();
         }
+        if (buf.isReadable()) asDeath = buf.readBoolean();
     }
 
     public static void writeAnimBuilder(ByteBuf buffer, AnimationBuilder builder) throws IOException {

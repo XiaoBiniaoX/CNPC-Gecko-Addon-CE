@@ -27,6 +27,7 @@ public class ClientProxy  extends CommonProxy {
     public void init(FMLInitializationEvent ev) {
         super.init(ev);
         GeckoLib.initialize();
+        com.goodbird.cnpcgeckoaddon.compat.cnpcplus.CnpcPlusPreviewClient.register();
     }
 
     public World getWorldById(int id){
@@ -43,6 +44,13 @@ public class ClientProxy  extends CommonProxy {
             noppes.npcs.entity.EntityCustomNpc npc = (noppes.npcs.entity.EntityCustomNpc) entity;
             if (!(npc.modelData.getEntity(npc) instanceof EntityCustomModel)) return;
             EntityCustomModel model = (EntityCustomModel) npc.modelData.getEntity(npc);
+            model.npcRef = npc;
+            model.updateDeathState();
+            if (message.asDeath) {
+                if (model.isOwnerDead()) model.deathAnim = message.builder;
+                return;
+            }
+            if (model.isOwnerDead()) return;
             if (message.asHurt) model.hurtAnim = message.builder;
             else model.manualAnim = message.builder;
         });

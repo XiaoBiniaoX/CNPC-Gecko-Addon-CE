@@ -47,6 +47,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
     private final Map<Integer, String> animationValues = new HashMap<>();
     private final List<Header> headers = new ArrayList<>();
     private GeckoPreview preview;
+    private final PreviewSizeComparison sizeComparison = new PreviewSizeComparison();
 
     public GuiGeckoEditor(GuiScreen parent, EntityNPCInterface npc, int tab) {
         this.parent = parent;
@@ -145,16 +146,15 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
         visibleRows = Math.max(1, (bottom - 24 - listTop) / 24);
         offsets[section] = MathHelper.clamp(offsets[section], 0, Math.max(0, count() - visibleRows));
         int weightW = contentWidth < 240 ? 20 : 22, frameW = section == 2 ? 0 : contentWidth < 240 ? 24 : 28;
-        int soundW = contentWidth < 240 ? 18 : 24, secW = contentWidth < 240 ? 22 : 26;
-        int nameW = contentWidth - 10 - (12 + 14 + weightW + frameW + soundW + 8 + (section == 3 ? secW + 2 : 0));
+        int soundW = contentWidth < 240 ? 18 : 24;
+        int nameW = contentWidth - 10 - (12 + 14 + weightW + frameW + soundW + 8);
         int nameX = contentX + 12, nameFieldW = Math.max(22, nameW - 20), weightX = nameX + nameW + 2;
-        int frameX = weightX + weightW + 2, secX = frameX + frameW + 2;
-        int soundX = (section == 3 ? secX + secW : frameX + frameW) + 2, delX = contentX + contentWidth - 24;
+        int frameX = weightX + weightW + 2;
+        int soundX = frameX + frameW + 2, delX = contentX + contentWidth - 24;
         headers.add(new Header("#", contentX + 2, listTop - 13));
         headers.add(new Header(text("col_name"), nameX, listTop - 13));
         headers.add(new Header(text("short_weight"), weightX, listTop - 13));
         if (section != 2) headers.add(new Header(text(section == 1 ? "short_frame" : "short_hp"), frameX, listTop - 13));
-        if (section == 3) headers.add(new Header(text("seconds"), secX, listTop - 13));
         headers.add(new Header(text("short_sound"), soundX, listTop - 13));
         for (int row = 0; row < Math.min(visibleRows, count() - offsets[section]); row++) {
             int index = offsets[section] + row, y = listTop + row * 24;
@@ -165,18 +165,18 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
             GuiNpcTextField weight = field(200 + index, weightX, y + 3, weightW, "" + weights()[index]);
             weight.setNumbersOnly(); weight.setMinMaxDefault(0, 100, 1);
             if (section != 2) field(400 + index, frameX, y + 3, frameW, "" + (section == 1 ? data().getAttackFrames()[index] : data().getDeathHealthThresholds()[index]));
-            if (section == 3) field(500 + index, secX, y + 3, secW, "" + data().getDeathAnimDurations()[index]);
             String sound = sounds()[index];
             button(600 + index, soundX, y + 2, soundW, 18, text("short_sound") + (sound == null || sound.isEmpty() ? "" : "*"));
             button(700 + index, delX, y + 2, 14, 18, "x");
         }
         button(830, contentX, bottom - 21, 70, 20, "+ " + text("add")).enabled = count() < 20;
         label(830, count() + " / 20", contentX + 76, bottom - 15);
+        if (section == 3) label(831, fontRenderer.trimStringToWidth(text("death_hold"), Math.max(0, contentWidth - 124)), contentX + 118, bottom - 15);
     }
     private int count() { return section == 1 ? data().getAttackCount() : section == 2 ? data().getHurtAnimCount() : data().getDeathAnimCount(); }
     private String[] names() { return section == 1 ? data().getAttackAnimNames() : section == 2 ? data().getHurtAnimNames() : data().getDeathAnimNames(); }
     private int[] weights() { return section == 1 ? data().getAttackWeights() : section == 2 ? data().getHurtWeights() : data().getDeathWeights(); }
-    private String[] sounds() { return section == 1 ? data().getAttackSoundNames() : data().getHurtSoundNames(); }
+    private String[] sounds() { return section == 1 ? data().getAttackSoundNames() : section == 2 ? data().getHurtSoundNames() : data().getDeathSoundNames(); }
     private AnimationFile animationFile() { return GeckoLibCache.getInstance().getAnimations().get(EditorResources.parse(data().getAnimFile())); }
     public boolean isValidAnimFile(String value) { return GeckoLibCache.getInstance().getAnimations().containsKey(EditorResources.parse(value)); }
     public boolean isValidAnimation(String value) { return value.isEmpty() || animationFile() != null && animationFile().getAnimation(value) != null; }
@@ -336,7 +336,9 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
             else animation = candidate;
         }
         int swatchHeight = browseTarget == 11 || browseTarget == 12 ? Math.min(leftWidth - 20, 64) + 8 : 0;
-        preview.render(px, py, pw, ph - 17 - swatchHeight, npc, model, animFile, texture, overlay, animation, rotation, zoom);
+        int viewH = Math.max(16, ph - 17 - swatchHeight - PreviewSizeComparison.heightFor(pw));
+        preview.render(px, py, pw, viewH, npc, model, animFile, texture, overlay, animation, rotation, zoom, true);
+        sizeComparison.render(px, py + viewH, pw, preview.modelWidth(), preview.modelHeight(), data().getWidth(), data().getHeight());
         fontRenderer.drawString(fontRenderer.trimStringToWidth(animation.isEmpty() ? text("preview") : animation, pw - 12), px + 6, py + ph - 13, 0xcccccc);
         if (browseTarget != 0) renderBrowser(mouseX, mouseY);
         else if (tab == 0) scrollBar(contentX + contentWidth - 6, 9, modelOffset, 34);
@@ -361,6 +363,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
         }
         for (GuiButton b : buttonList) if (mouseX >= b.x && mouseX < b.x + b.width && mouseY >= b.y && mouseY < b.y + b.height) {
             if (b.id == 35) tooltip = text("overlay_glow_hint");
+            else if (b.id == 823) tooltip = text("death_hold_help");
             else if (b.id >= 700 && b.id < 720) tooltip = text("delete_help");
             else if (b.id >= 600 && b.id < 620) tooltip = sounds()[b.id - 600];
         }
@@ -370,7 +373,9 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
                 Directory dir = directories.get(directoryOffset + row); tooltip = namespaceLabel(dir.namespace) + ": " + dir.path;
             } else if (mouseX >= fileX && mouseX < fileX + fileWidth - 10 && browseOffset + row < filtered.size()) tooltip = filtered.get(browseOffset + row);
         }
-        if (mouseX >= px && mouseX < px + pw && mouseY >= py && mouseY < py + ph) tooltip = text("view_help") + "\n" + text("model_bounds_help") + "\n" + text("hitbox_size_help");
+        if (mouseX >= px && mouseX < px + pw && mouseY >= py && mouseY < py + viewH) tooltip = text("view_help");
+        String sizeHelp = sizeComparison.tooltip(mouseX - px, mouseY - py - viewH);
+        if (!sizeHelp.isEmpty()) tooltip = sizeHelp;
         if (tooltip != null && !tooltip.isEmpty()) drawHoveringText(fontRenderer.listFormattedStringToWidth(tooltip, Math.min(260, width - 20)), mouseX, mouseY);
     }
     private boolean over(GuiNpcTextField field, int x, int y) { return x >= field.x && x < field.x + field.width && y >= field.y && y < field.y + field.height; }
@@ -512,6 +517,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
     @Override public void close() {
         GuiNpcTextField.unfocus();
         if (browseTarget != 0) { browseTarget = 0; message = ""; initGui(); return; }
+        sizeComparison.close();
         if (parent instanceof GuiNPCInterface && ((GuiNPCInterface)parent).getSubGui() == this) super.close();
         else mc.displayGuiScreen(parent);
     }
@@ -519,6 +525,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
         super.onGuiClosed();
         Keyboard.enableRepeatEvents(false);
         if (openingSound) return;
+        sizeComparison.close();
         for (ModLogo logo : logos.values()) if (logo != null) mc.getTextureManager().deleteTexture(logo.texture);
         logos.clear();
     }

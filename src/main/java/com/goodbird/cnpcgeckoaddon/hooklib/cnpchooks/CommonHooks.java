@@ -110,6 +110,8 @@ public class CommonHooks {
         Entity entity = npc.modelData.getEntity(npc);
         if (!(entity instanceof EntityCustomModel)) return;
         EntityCustomModel modelEntity = (EntityCustomModel) entity;
+        modelEntity.npcRef = npc;
+        boolean died = modelEntity.updateDeathState();
         if (data.getHeight() != modelEntity.height || data.getWidth() != modelEntity.width) {
             modelEntity.setSize(data.getWidth(), data.getHeight());
             npc.updateHitbox();
@@ -117,6 +119,17 @@ public class CommonHooks {
         if (npc.world.isRemote) {
             modelEntity.detectAnimationEvents();
         } else {
+            if (modelEntity.isOwnerDead()) {
+                if (died) {
+                    if (modelEntity.deathAnim != null) {
+                        PacketSyncAnimation packet = new PacketSyncAnimation(npc, modelEntity.deathAnim);
+                        packet.asDeath = true;
+                        NetworkWrapper.sendToAll(packet);
+                    }
+                    playGeckoSound(npc, modelEntity.currentDeathSound);
+                }
+                return;
+            }
             if (modelEntity.currentAttackAnim != null && modelEntity.attackingTarget != null && !modelEntity.attackDamageDealt && modelEntity.currentAttackFrame > 0) {
                 int elapsedTicks = npc.ticksExisted - modelEntity.attackAnimStartTick;
                 int targetTicks = (int)(modelEntity.currentAttackFrame * 20.0f);
@@ -168,6 +181,10 @@ public class CommonHooks {
             return false;
         }
         EntityCustomModel em = (EntityCustomModel) entity;
+        if (npc.isKilled() || npc.getHealth() <= 0) {
+            em.resetAttackState();
+            return true;
+        }
         if (em.frameAttackInProgress) {
             return false;
         }
@@ -307,8 +324,8 @@ public class CommonHooks {
             }
 
             if(!data.isHurtTintEnabled()){
-                modelEntity.hurtTime = npc.hurtTime = 0;
-                modelEntity.deathTime = npc.deathTime = 0;
+                // These are visual copies; never change the owner's lifecycle timers.
+                modelEntity.hurtTime = 0;
             }
 
             if(npc.inventory.getLeftHand()!=null) {

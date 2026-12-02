@@ -40,6 +40,7 @@ public class CustomModelData implements ICustomModelData {
     private int[] deathWeights = new int[MAX_DEATHS];
     private float[] deathHealthThresholds = new float[MAX_DEATHS];
     private float[] deathAnimDurations = new float[MAX_DEATHS];
+    private String[] deathSoundNames = new String[MAX_DEATHS];
     private int deathAnimCount = 0;
 
     public CustomModelData() {
@@ -59,6 +60,7 @@ public class CustomModelData implements ICustomModelData {
             deathWeights[i] = 1;
             deathHealthThresholds[i] = 100f;
             deathAnimDurations[i] = 2f;
+            deathSoundNames[i] = "";
         }
     }
 
@@ -124,11 +126,16 @@ public class CustomModelData implements ICustomModelData {
         NBTTagList deathDurationsList = new NBTTagList();
         for (int i = 0; i < writeDeathCount; i++) deathDurationsList.appendTag(new NBTTagFloat(deathAnimDurations[i]));
         nbttagcompound.setTag("DeathAnimDurations", deathDurationsList);
+        NBTTagList deathSoundsList = new NBTTagList();
+        for (int i = 0; i < writeDeathCount; i++) deathSoundsList.appendTag(new NBTTagString(deathSoundNames[i]));
+        nbttagcompound.setTag("DeathSoundNames", deathSoundsList);
 
         return nbttagcompound;
     }
 
     public void readFromNBT(NBTTagCompound nbttagcompound) {
+        // Reading an old clone into an existing entity must also clear new fields.
+        java.util.Arrays.fill(deathSoundNames, "");
         // This CNPC version predates the display flag; keep the same key/default.
         overlayGlowing = !nbttagcompound.hasKey("OverlayGlowing") || nbttagcompound.getBoolean("OverlayGlowing");
         if(nbttagcompound.hasKey("Model")) {
@@ -200,6 +207,9 @@ public class CustomModelData implements ICustomModelData {
 
             if (nbttagcompound.hasKey("DeathAnimCount")) {
                 deathAnimCount = Math.min(nbttagcompound.getInteger("DeathAnimCount"), MAX_DEATHS);
+                NBTTagList sounds = nbttagcompound.getTagList("DeathSoundNames", 8);
+                for (int i = 0; i < Math.min(sounds.tagCount(), deathAnimCount); i++)
+                    deathSoundNames[i] = sounds.getStringTagAt(i);
                 if (nbttagcompound.hasKey("DeathAnimNames")) {
                     NBTTagList list = nbttagcompound.getTagList("DeathAnimNames", 8);
                     for (int i = 0; i < Math.min(list.tagCount(), deathAnimCount); i++)
@@ -321,12 +331,14 @@ public class CustomModelData implements ICustomModelData {
     public int[] getDeathWeights() { return deathWeights; }
     public float[] getDeathHealthThresholds() { return deathHealthThresholds; }
     public float[] getDeathAnimDurations() { return deathAnimDurations; }
+    public String[] getDeathSoundNames() { return deathSoundNames; }
     public void addDeathAnim() {
         if (deathAnimCount < MAX_DEATHS) {
             deathAnimNames[deathAnimCount] = "";
             deathWeights[deathAnimCount] = 1;
             deathHealthThresholds[deathAnimCount] = 100f;
             deathAnimDurations[deathAnimCount] = 2f;
+            deathSoundNames[deathAnimCount] = "";
             deathAnimCount++;
         }
     }
@@ -337,11 +349,13 @@ public class CustomModelData implements ICustomModelData {
             deathWeights[i] = deathWeights[i + 1];
             deathHealthThresholds[i] = deathHealthThresholds[i + 1];
             deathAnimDurations[i] = deathAnimDurations[i + 1];
+            deathSoundNames[i] = deathSoundNames[i + 1];
         }
         deathAnimCount--;
         deathAnimNames[deathAnimCount] = "";
         deathWeights[deathAnimCount] = 1;
         deathHealthThresholds[deathAnimCount] = 100f;
         deathAnimDurations[deathAnimCount] = 2f;
+        deathSoundNames[deathAnimCount] = "";
     }
 }

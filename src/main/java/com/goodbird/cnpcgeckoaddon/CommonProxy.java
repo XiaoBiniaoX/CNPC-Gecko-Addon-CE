@@ -31,6 +31,7 @@ public class CommonProxy {
         CapabilityManager.INSTANCE.register(ICustomModelData.class, new CustomModelDataStorage(), CustomModelData.class);
         MinecraftForge.EVENT_BUS.register(new CapabilityHandler());
         MinecraftForge.EVENT_BUS.register(new HurtSoundEvents());
+        com.goodbird.cnpcgeckoaddon.compat.cnpcplus.CnpcPlusPreviewCompat.register();
     }
 
     public World getWorldById(int id){

@@ -30,6 +30,18 @@ public class RenderCustomModel extends GeoEntityRendererCompat<EntityCustomModel
     }
 
     @Override
+    protected float getDeathMaxRotation(EntityCustomModel entity) {
+        return entity.deathAnim != null ? 0 : super.getDeathMaxRotation(entity);
+    }
+
+    @Override
+    protected boolean setDoRenderBrightness(EntityCustomModel entity, float partialTicks) {
+        if (entity.npcRef != null && !entity.npcRef.getCapability(
+                com.goodbird.cnpcgeckoaddon.data.CustomModelDataProvider.DATA_CAP, null).isHurtTintEnabled()) return false;
+        return super.setDoRenderBrightness(entity, partialTicks);
+    }
+
+    @Override
     public void render(GeoModel model, EntityCustomModel animatable,  float partialTicks, float red, float green, float blue, float alpha) {
         if (model.getBone("held_item").isPresent()) {
             GeoBone bone = model.getBone("held_item").get();

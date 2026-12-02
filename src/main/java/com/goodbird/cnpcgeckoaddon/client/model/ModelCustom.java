@@ -10,6 +10,23 @@ import software.bernie.geckolib3.resource.GeckoLibCache;
 
 public class ModelCustom extends AnimatedGeoModel<EntityCustomModel> {
     @Override
+    public software.bernie.geckolib3.core.builder.Animation getAnimation(String name, software.bernie.geckolib3.core.IAnimatable animatable) {
+        software.bernie.geckolib3.core.builder.Animation source = super.getAnimation(name, animatable);
+        if (source == null) return null;
+        // Controllers mutate loop mode. A corpse must not share that mode with a live NPC.
+        return ((EntityCustomModel) animatable).animationCopies.computeIfAbsent(source, original -> {
+            software.bernie.geckolib3.core.builder.Animation copy = new software.bernie.geckolib3.core.builder.Animation();
+            copy.animationName = original.animationName;
+            copy.animationLength = original.animationLength;
+            copy.loop = original.loop;
+            copy.boneAnimations = original.boneAnimations;
+            copy.soundKeyFrames = original.soundKeyFrames;
+            copy.particleKeyFrames = original.particleKeyFrames;
+            copy.customInstructionKeyframes = original.customInstructionKeyframes;
+            return copy;
+        });
+    }
+    @Override
     public ResourceLocation getAnimationFileLocation(EntityCustomModel entity) {
         if(!GeckoLibCache.getInstance().getAnimations().containsKey(entity.animResLoc)){
             return new ResourceLocation("cnpcgeckoaddon","animations/none.animations.json");
@@ -43,6 +60,7 @@ public class ModelCustom extends AnimatedGeoModel<EntityCustomModel> {
     @Override
     public void setLivingAnimations(EntityCustomModel entity, Integer uniqueID, AnimationEvent animationEvent) {
         super.setLivingAnimations(entity, uniqueID, animationEvent); //We call the super-function
+        if (entity.isOwnerDead()) return;
         IBone head = this.getAnimationProcessor().getBone(entity.headBoneName); //Then we take the head bone
         if(head!=null) {
             //We get the model data for an entity

@@ -3,6 +3,7 @@ package com.goodbird.cnpcgeckoaddon.hooklib.cnpchooks;
 import com.goodbird.cnpcgeckoaddon.client.gui.GuiModelAnimation;
 import com.goodbird.cnpcgeckoaddon.client.gui.GuiGeckoEditor;
 import com.goodbird.cnpcgeckoaddon.client.gui.GeckoPreview;
+import com.goodbird.cnpcgeckoaddon.client.gui.PreviewSizeComparison;
 import com.goodbird.cnpcgeckoaddon.client.gui.SubGuiModelExtras;
 import com.goodbird.cnpcgeckoaddon.data.CustomModelDataProvider;
 import com.goodbird.cnpcgeckoaddon.entity.EntityCustomModel;
@@ -105,6 +106,35 @@ public class ClientHooks {
     }
 
     private static final java.util.Map<noppes.npcs.client.gui.util.GuiNPCInterface, GeckoPreview> previews = new java.util.WeakHashMap<>();
+    private static final java.util.Map<noppes.npcs.client.gui.util.GuiNPCInterface, PreviewSizeComparison> sizes = new java.util.WeakHashMap<>();
+
+    @Hook(injectOnExit = true)
+    public static void onGuiClosed(noppes.npcs.client.gui.model.GuiCreationScreenInterface gui) {
+        previews.remove(gui);
+        PreviewSizeComparison size = sizes.remove(gui);
+        if (size != null) size.close();
+    }
+
+    @Hook(returnCondition = ReturnCondition.ON_TRUE, booleanReturnConstant = false)
+    public static boolean setBrightness(net.minecraft.client.renderer.entity.RenderLivingBase renderer, net.minecraft.entity.EntityLivingBase entity, float partialTicks, boolean combineTextures) {
+        if (!(entity instanceof EntityCustomNpc)) return false;
+        EntityCustomNpc npc = (EntityCustomNpc) entity;
+        return npc.modelData.getEntity(npc) instanceof EntityCustomModel
+                && !npc.getCapability(CustomModelDataProvider.DATA_CAP, null).isHurtTintEnabled();
+    }
+
+    @Hook(returnCondition = ReturnCondition.ON_TRUE)
+    public static boolean applyRotations(noppes.npcs.client.renderer.RenderNPCInterface renderer, EntityNPCInterface npc, float age, float yaw, float partialTicks) {
+        if (!(npc instanceof EntityCustomNpc)) return false;
+        net.minecraft.entity.Entity entity = ((EntityCustomNpc) npc).modelData.getEntity(npc);
+        if (!(entity instanceof EntityCustomModel)) return false;
+        EntityCustomModel model = (EntityCustomModel) entity;
+        model.npcRef = npc;
+        model.updateDeathState();
+        if (model.deathAnim == null) return false;
+        net.minecraft.client.renderer.GlStateManager.rotate(180F - yaw, 0, 1, 0);
+        return true;
+    }
 
     @Hook(returnCondition = ReturnCondition.ON_TRUE)
     public static boolean drawNpc(noppes.npcs.client.gui.util.GuiNPCInterface gui, net.minecraft.entity.EntityLivingBase entity, int x, int y, float zoom, int rotation) {
@@ -113,8 +143,16 @@ public class ClientHooks {
         GeckoPreview preview = previews.computeIfAbsent(gui, key -> new GeckoPreview(gui.npc));
         com.goodbird.cnpcgeckoaddon.data.ICustomModelData data = gui.npc.getCapability(CustomModelDataProvider.DATA_CAP, null);
         String overlay = gui.npc.display.getOverlayTexture();
-        preview.render(gui.guiLeft + 124, gui.guiTop + 50, gui.xSize - 128, 154, gui.npc, data.getModel(), data.getAnimFile(),
-                com.goodbird.cnpcgeckoaddon.utils.NpcTextureUtils.getNpcTexture(gui.npc), overlay.isEmpty() ? null : new ResourceLocation(overlay), data.getIdleAnim(), rotation, 1);
+        int px = gui.guiLeft + 124, py = gui.guiTop + 50, width = gui.xSize - 128;
+        int viewH = 154 - PreviewSizeComparison.heightFor(width);
+        preview.render(px, py, width, viewH, gui.npc, data.getModel(), data.getAnimFile(),
+                com.goodbird.cnpcgeckoaddon.utils.NpcTextureUtils.getNpcTexture(gui.npc), overlay.isEmpty() ? null : new ResourceLocation(overlay), data.getIdleAnim(), rotation, 1, true);
+        PreviewSizeComparison size = sizes.computeIfAbsent(gui, key -> new PreviewSizeComparison());
+        size.render(px, py + viewH, width, preview.modelWidth(), preview.modelHeight(), data.getWidth(), data.getHeight());
+        String help = size.tooltip(gui.mouseX - px, gui.mouseY - py - viewH);
+        if (!help.isEmpty()) net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(
+                Minecraft.getMinecraft().fontRenderer.listFormattedStringToWidth(help, 250), gui.mouseX, gui.mouseY,
+                gui.width, gui.height, 250, Minecraft.getMinecraft().fontRenderer);
         return true;
     }
 

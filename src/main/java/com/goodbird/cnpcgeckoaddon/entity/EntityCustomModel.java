@@ -22,6 +22,7 @@ import java.util.Random;
 
 public class EntityCustomModel extends EntityCreature implements IAnimatable, IAnimationTickable {
     private final AnimationFactory factory = new AnimationFactory(this);
+    public final java.util.Map<software.bernie.geckolib3.core.builder.Animation, software.bernie.geckolib3.core.builder.Animation> animationCopies = new java.util.WeakHashMap<>();
     public ResourceLocation modelResLoc = new ResourceLocation("geckolib3", "geo/bike.geo.json");
     public ResourceLocation animResLoc = new ResourceLocation("geckolib3", "animations/bike.animation.json");
     public ResourceLocation textureResLoc = new ResourceLocation("geckolib3", "textures/model/entity/bike.png");
@@ -55,6 +56,7 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
     public float[] deathHealthThresholds = new float[0];
     public float[] deathAnimDurations = new float[0];
     public int deathAnimCount = 0;
+    public String currentDeathSound = "";
 
     public EntityLivingBase npcRef = null;
     public ResourceLocation getOverlayTexture() {
@@ -69,6 +71,7 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
     private int prevHurtTime = 0;
     private boolean wasSwinging = false;
     private boolean deathTriggered = false;
+    private boolean resumedFromDeath = false;
 
     // Attack offset state (server-side, independent of render predicate)
     public Entity attackingTarget = null;
@@ -99,14 +102,13 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
     }
 
     private <E extends IAnimatable> PlayState predicateMovement(AnimationEvent<E> event) {
+        updateDeathState();
         AnimationController<?> controller = event.getController();
         if (deathAnim != null) {
-            if (controller.currentAnimationBuilder == deathAnim && controller.getAnimationState() == AnimationState.Stopped) {
-                return PlayState.STOP;
-            }
             applyOneShot(controller, deathAnim);
             return PlayState.CONTINUE;
         }
+        if (isOwnerDead()) return PlayState.STOP;
         if (hurtAnim != null) {
             if (controller.currentAnimationBuilder == hurtAnim && controller.getAnimationState() == AnimationState.Stopped) {
                 hurtAnim = null;
@@ -140,6 +142,7 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
             }
         }
         int transition = Math.max(0, transitionLengthTicks);
+        if (resumedFromDeath) { transition = 0; resumedFromDeath = false; }
         if (!event.isMoving() || walkAnimName.isEmpty()) {
             if (!idleAnimName.isEmpty()) {
                 applyLoop(controller, new AnimationBuilder().loop(idleAnimName), transition);
@@ -185,35 +188,8 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
 
     public void detectAnimationEvents() {
         if (npcRef == null || !world.isRemote) return;
-
-        if (npcRef.deathTime <= 0 && npcRef.getHealth() > 0f && deathTriggered) {
-            deathTriggered = false;
-            deathAnim = null;
-        }
-
-        if (npcRef.deathTime > 0 && !deathTriggered && deathAnimCount > 0) {
-            float hpPercent = npcRef.getHealth() / Math.max(npcRef.getMaxHealth(), 1f) * 100f;
-            int[] eligibleWeights = new int[deathAnimCount];
-            String[] eligibleNames = new String[deathAnimCount];
-            int eligibleCount = 0;
-            for (int i = 0; i < deathAnimCount; i++) {
-                if (hpPercent <= deathHealthThresholds[i]) {
-                    eligibleWeights[eligibleCount] = deathWeights[i];
-                    eligibleNames[eligibleCount] = deathAnimNames[i];
-                    eligibleCount++;
-                }
-            }
-            if (eligibleCount > 0) {
-                int idx = weightedRandomSelect(eligibleWeights, eligibleCount);
-                if (idx >= 0 && !eligibleNames[idx].isEmpty()) {
-                    deathAnim = new AnimationBuilder().playOnce(eligibleNames[idx]);
-                    deathTriggered = true;
-                }
-            }
-            wasSwinging = false;
-            prevHurtTime = 0;
-            return;
-        }
+        updateDeathState();
+        if (isOwnerDead()) return;
 
         // Fallback client edge detect (server also syncs via PacketSyncAnimation asHurt)
         if (npcRef.hurtTime > prevHurtTime && hurtAnim == null && currentAttackAnim == null && hurtAnimCount > 0) {
@@ -232,6 +208,53 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
             }
         }
         wasSwinging = isSwinging;
+    }
+
+    public boolean isOwnerDead() {
+        return npcRef != null && (npcRef.getHealth() <= 0 || npcRef.isDead
+                || npcRef instanceof noppes.npcs.entity.EntityNPCInterface
+                && ((noppes.npcs.entity.EntityNPCInterface) npcRef).isKilled());
+    }
+
+    /** Returns true once per death, including deaths without a configured animation. */
+    public boolean updateDeathState() {
+        boolean dead = isOwnerDead();
+        if (dead == deathTriggered) return false;
+        deathTriggered = dead;
+        deathAnim = hurtAnim = attackAnim = manualAnim = dialogAnim = null;
+        currentDeathSound = "";
+        resetAttackState();
+        wasSwinging = false;
+        prevHurtTime = 0;
+        if (!dead) {
+            resumedFromDeath = true;
+            if (world.isRemote) {
+                AnimationData data = factory.getOrCreateAnimationData(getUniqueID().hashCode());
+                data.clearSnapshotCache();
+                for (AnimationController controller : data.getAnimationControllers().values()) {
+                    controller.setAnimation(null);
+                    controller.markNeedsReload();
+                }
+            }
+            return false;
+        }
+        com.goodbird.cnpcgeckoaddon.data.ICustomModelData config = npcRef.getCapability(
+                com.goodbird.cnpcgeckoaddon.data.CustomModelDataProvider.DATA_CAP, null);
+        if (config != null) {
+            int count = config.getDeathAnimCount();
+            int[] weights = new int[count];
+            float hp = npcRef.getHealth() / Math.max(npcRef.getMaxHealth(), 1f) * 100f;
+            for (int i = 0; i < count; i++) {
+                if (!config.getDeathAnimNames()[i].isEmpty() && hp <= config.getDeathHealthThresholds()[i])
+                    weights[i] = config.getDeathWeights()[i];
+            }
+            int selected = weightedRandomSelect(weights, count);
+            if (selected >= 0) {
+                deathAnim = new AnimationBuilder().playAndHold(config.getDeathAnimNames()[selected]);
+                currentDeathSound = config.getDeathSoundNames()[selected];
+            }
+        }
+        return true;
     }
 
     @Override
@@ -256,7 +279,19 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
 
     @Override
     public void registerControllers(AnimationData data) {
-        data.addAnimationController(new AnimationController<>(this, "movement", 10, this::predicateMovement));
+        data.addAnimationController(new AnimationController<EntityCustomModel>(this, "movement", 10, this::predicateMovement) {
+            @Override
+            protected double adjustTick(double tick) {
+                double adjusted = super.adjustTick(tick);
+                if (deathAnim != null && currentAnimationBuilder == deathAnim && currentAnimation != null
+                        && animationState == AnimationState.Running) {
+                    // GeckoLib 3.0.31 exposes HOLD_ON_LAST_FRAME but handles it as PLAY_ONCE.
+                    // Stay just below its >= length stop condition, even when a frame skips the end.
+                    return Math.min(adjusted, Math.max(0, Math.nextDown(currentAnimation.animationLength)));
+                }
+                return adjusted;
+            }
+        });
     }
 
     @Override

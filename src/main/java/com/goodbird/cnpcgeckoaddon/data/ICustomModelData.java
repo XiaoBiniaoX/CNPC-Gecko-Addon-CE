@@ -68,6 +68,7 @@ public interface ICustomModelData {
     int[] getDeathWeights();
     float[] getDeathHealthThresholds();
     float[] getDeathAnimDurations();
+    String[] getDeathSoundNames();
     void addDeathAnim();
     void removeDeathAnim(int index);
 }
