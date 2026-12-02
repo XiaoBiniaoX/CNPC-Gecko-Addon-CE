@@ -1,6 +1,7 @@
 package com.goodbird.cnpcgeckoaddon.mixin.impl;
 
 import com.goodbird.cnpcgeckoaddon.entity.EntityCustomModel;
+import com.goodbird.cnpcgeckoaddon.utils.MeleeAttackRange;
 import net.minecraft.world.entity.Entity;
 import noppes.npcs.entity.EntityCustomNpc;
 import noppes.npcs.entity.EntityNPCInterface;
@@ -18,6 +19,12 @@ public class MixinEntityNPCAttack {
         EntityNPCInterface self = (EntityNPCInterface) (Object) this;
         if (!(self instanceof EntityCustomNpc customNpc)) return;
         if (!(customNpc.modelData.getEntity(self) instanceof EntityCustomModel em)) return;
+        // Recheck every damage attempt, including animation frames and attack; instructions.
+        if (target == null || !target.isAlive() || target.level() != self.level()
+                || !MeleeAttackRange.isWithinRange(self.getBoundingBox(), target.getBoundingBox(), self.stats.melee.getRange())) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (em.frameAttackInProgress) return;
         if (em.attackAnimNames == null) return;
 
