@@ -13,6 +13,7 @@
     "MixinEntityNPCReset",
     "MixinEntityUtil",
     "MixinModelData",
+    "MixinNpcMeleeAttackRange",
     "ModelDataSharedAccessor",
     "MixinNpcWrapper",
     "MixinWrapperNpcApi",

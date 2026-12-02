@@ -16,6 +16,7 @@ public final class PreviewSizeComparison implements AutoCloseable {
     private Language language;
     private int width, height;
     private float modelW, modelH, boxW, boxH;
+    private boolean effectiveHitbox;
     private final String[] titles = new String[2];
     private final String[] values = new String[2];
 
@@ -24,13 +25,14 @@ public final class PreviewSizeComparison implements AutoCloseable {
     }
 
     public void render(GuiGraphics graphics, Font font, int x, int y, int width,
-                       float modelW, float modelH, float boxW, float boxH) {
+                       float modelW, float modelH, float boxW, float boxH, boolean effectiveHitbox) {
         modelW = Math.max(0.01f, modelW);
         modelH = Math.max(0.01f, modelH);
         boxW = Math.max(0.01f, boxW);
         boxH = Math.max(0.01f, boxH);
         if (texture == null || this.width != width || this.modelW != modelW || this.modelH != modelH
-                || this.boxW != boxW || this.boxH != boxH || language != Language.getInstance()) {
+                || this.boxW != boxW || this.boxH != boxH || this.effectiveHitbox != effectiveHitbox
+                || language != Language.getInstance()) {
             close();
             this.width = width;
             this.height = heightFor(width);
@@ -38,6 +40,7 @@ public final class PreviewSizeComparison implements AutoCloseable {
             this.modelH = modelH;
             this.boxW = boxW;
             this.boxH = boxH;
+            this.effectiveHitbox = effectiveHitbox;
             language = Language.getInstance();
             boolean stacked = width < 176;
             int cellW = stacked ? width : width / 2;
@@ -58,7 +61,7 @@ public final class PreviewSizeComparison implements AutoCloseable {
                 image.fillRect(left, bottom - h, 1, h, color);
                 image.fillRect(left + w - 1, bottom - h, 1, h, color);
                 titles[i] = font.plainSubstrByWidth((i == 0 ? "A " : "B ")
-                        + GuiGeckoEditor.text(i == 0 ? "model_bounds" : "configured_hitbox"), cellW - 12);
+                        + GuiGeckoEditor.text(i == 0 ? "model_bounds" : effectiveHitbox ? "effective_hitbox" : "configured_hitbox"), cellW - 12);
                 values[i] = font.plainSubstrByWidth(String.format(Locale.ROOT, "%.2f×%.2f ",
                         i == 0 ? modelW : boxW, i == 0 ? modelH : boxH) + GuiGeckoEditor.text("blocks"), cellW - 12);
             }
@@ -78,7 +81,7 @@ public final class PreviewSizeComparison implements AutoCloseable {
     public String tooltip(int relativeX, int relativeY) {
         if (texture == null || relativeX < 0 || relativeX >= width || relativeY < 0 || relativeY >= height) return "";
         boolean first = width < 176 ? relativeY < height / 2 : relativeX < width / 2;
-        return GuiGeckoEditor.text(first ? "model_bounds_help" : "hitbox_size_help");
+        return GuiGeckoEditor.text(first ? "model_bounds_help" : effectiveHitbox ? "effective_hitbox_help" : "hitbox_size_help");
     }
 
     @Override

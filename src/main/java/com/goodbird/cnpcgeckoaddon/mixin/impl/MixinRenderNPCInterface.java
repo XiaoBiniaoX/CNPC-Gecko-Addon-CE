@@ -1,5 +1,6 @@
 package com.goodbird.cnpcgeckoaddon.mixin.impl;
 
+import com.goodbird.cnpcgeckoaddon.compat.npcpathfinding.NpcPathfindingCompat;
 import com.goodbird.cnpcgeckoaddon.entity.EntityCustomModel;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,7 +38,12 @@ public abstract class MixinRenderNPCInterface <T extends EntityNPCInterface, M e
         if(npc instanceof EntityCustomNpc && ((EntityCustomNpc)npc).modelData.getEntity(npc) instanceof EntityCustomModel modelEntity){
             if (!net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new RenderLivingEvent.Pre<T, M>(npc, this, partialTicks, matrixStack, buffer, packedLight))) {
                 modelEntity.owner = npc;
-                cnpcgeckoaddon$renderGeoModel((EntityCustomNpc) npc, matrixStack, buffer, packedLight, partialTicks);
+                NpcPathfindingCompat.beginDelegatedRender();
+                try {
+                    cnpcgeckoaddon$renderGeoModel((EntityCustomNpc) npc, matrixStack, buffer, packedLight, partialTicks);
+                } finally {
+                    NpcPathfindingCompat.endDelegatedRender();
+                }
                 cnpcgeckoaddon$drawNameStandalone(npc, entityYaw, partialTicks, matrixStack, buffer, packedLight);
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.RenderLivingEvent.Post<T, M>(npc, this, partialTicks, matrixStack, buffer, packedLight));
             }

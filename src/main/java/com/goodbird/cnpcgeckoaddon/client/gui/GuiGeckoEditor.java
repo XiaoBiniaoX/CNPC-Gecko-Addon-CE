@@ -1,6 +1,7 @@
 package com.goodbird.cnpcgeckoaddon.client.gui;
 
 import com.goodbird.cnpcgeckoaddon.data.CustomModelData;
+import com.goodbird.cnpcgeckoaddon.compat.npcpathfinding.NpcPathfindingCompat;
 import com.goodbird.cnpcgeckoaddon.mixin.IDataDisplay;
 import com.goodbird.cnpcgeckoaddon.utils.NpcTextureUtils;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -580,7 +581,10 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
         int swatchHeight = browseTarget == 11 || browseTarget == 12 ? Math.min(leftWidth - 20, 64) + 8 : 0;
         int viewH = Math.max(16, ph - 17 - swatchHeight - PreviewSizeComparison.heightFor(pw));
         preview.render(graphics, px, py, pw, viewH, model, animFile, texture, overlay, animation, rotation, zoom);
-        sizeComparison.render(graphics, font, px, py + viewH, pw, preview.modelWidth(), preview.modelHeight(), data().getWidth(), data().getHeight());
+        NpcPathfindingCompat.CollisionSize attachedSize = NpcPathfindingCompat.getAttachedCollisionSize(npc);
+        sizeComparison.render(graphics, font, px, py + viewH, pw, preview.modelWidth(), preview.modelHeight(),
+                attachedSize == null ? data().getWidth() : attachedSize.width(),
+                attachedSize == null ? data().getHeight() : attachedSize.height(), attachedSize != null);
         graphics.drawString(font, font.plainSubstrByWidth(animation.isEmpty() ? text("preview") : animation, pw - 12), px + 6, py + ph - 13, 0xcccccc, false);
 
         if (browseTarget != 0) renderBrowser(graphics, mouseX, mouseY);

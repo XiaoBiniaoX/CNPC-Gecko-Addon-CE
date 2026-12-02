@@ -3,6 +3,7 @@ package com.goodbird.cnpcgeckoaddon.mixin.impl;
 import com.goodbird.cnpcgeckoaddon.client.gui.GeckoPreview;
 import com.goodbird.cnpcgeckoaddon.client.gui.GuiGeckoEditor;
 import com.goodbird.cnpcgeckoaddon.client.gui.PreviewSizeComparison;
+import com.goodbird.cnpcgeckoaddon.compat.npcpathfinding.NpcPathfindingCompat;
 import com.goodbird.cnpcgeckoaddon.data.CustomModelData;
 import com.goodbird.cnpcgeckoaddon.entity.EntityCustomModel;
 import com.goodbird.cnpcgeckoaddon.mixin.IDataDisplay;
@@ -56,8 +57,10 @@ public class MixinGuiCreationEntities extends GuiCreationScreenInterface {
         gecko$preview.render(graphics, px, py, pw, viewH, data.getModel(), data.getAnimFile(),
                 NpcTextureUtils.getNpcTexture(npc), npc.display.getOverlayTexture().isEmpty() ? null : ResourceLocation.tryParse(npc.display.getOverlayTexture()),
                 data.getIdleAnim(), rotation, 1);
+        NpcPathfindingCompat.CollisionSize attachedSize = NpcPathfindingCompat.getAttachedCollisionSize(npc);
         gecko$sizes.render(graphics, font, px, py + viewH, pw, gecko$preview.modelWidth(),
-                gecko$preview.modelHeight(), data.getWidth(), data.getHeight());
+                gecko$preview.modelHeight(), attachedSize == null ? data.getWidth() : attachedSize.width(),
+                attachedSize == null ? data.getHeight() : attachedSize.height(), attachedSize != null);
         String help = gecko$sizes.tooltip(wrapper.mouseX - px, wrapper.mouseY - py - viewH);
         if (!help.isEmpty()) {
             graphics.renderTooltip(font, font.split(net.minecraft.network.chat.Component.literal(help), 240), wrapper.mouseX, wrapper.mouseY);

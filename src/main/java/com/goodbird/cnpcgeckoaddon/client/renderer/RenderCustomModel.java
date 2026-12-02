@@ -1,6 +1,7 @@
 package com.goodbird.cnpcgeckoaddon.client.renderer;
 
 import com.goodbird.cnpcgeckoaddon.client.model.ModelCustom;
+import com.goodbird.cnpcgeckoaddon.compat.npcpathfinding.NpcPathfindingCompat;
 import com.goodbird.cnpcgeckoaddon.entity.EntityCustomModel;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -49,6 +50,7 @@ public class RenderCustomModel extends GeoEntityRenderer<EntityCustomModel> {
     protected void applyRotations(EntityCustomModel entityLiving, PoseStack matrixStackIn, float ageInTicks, float rotationYaw,
                                    float partialTicks) {
         Pose pose = entityLiving.getPose();
+        NpcPathfindingCompat.applyStandaloneRotation(entityLiving, matrixStackIn, partialTicks);
         if (pose != Pose.SLEEPING) {
             matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F - rotationYaw));
         }
