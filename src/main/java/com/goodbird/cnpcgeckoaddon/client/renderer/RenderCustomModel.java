@@ -56,7 +56,7 @@ public class RenderCustomModel extends GeoEntityRenderer<EntityCustomModel> {
         if (isShaking(animatable))
             rotationYaw += (float)(Math.cos(animatable.tickCount * 3.25d) * Math.PI * 0.4d);
 
-        if (entityLiving.deathTime > 0) {
+        if (entityLiving.deathTime > 0 && !entityLiving.deathAnimationPlaying) {
             float f = ((float) entityLiving.deathTime + partialTicks - 1.0F) / 20.0F * 1.6F;
             f = Mth.sqrt(f);
             if (f > 1.0F) {

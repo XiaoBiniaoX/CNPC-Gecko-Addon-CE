@@ -38,6 +38,7 @@ public class CustomModelData {
     private int[] deathWeights = new int[MAX_DEATHS];
     private float[] deathHealthThresholds = new float[MAX_DEATHS];
     private float[] deathAnimDurations = new float[MAX_DEATHS];
+    private String[] deathSoundNames = new String[MAX_DEATHS];
     private int deathAnimCount = 5;
 
     public CustomModelData() {
@@ -57,6 +58,7 @@ public class CustomModelData {
             deathWeights[i] = 1;
             deathHealthThresholds[i] = 100f;
             deathAnimDurations[i] = 2f;
+            deathSoundNames[i] = "";
         }
     }
 
@@ -116,6 +118,12 @@ public class CustomModelData {
         ListTag deathDurationsList = new ListTag();
         for (int i = 0; i < deathAnimCount; i++) deathDurationsList.add(FloatTag.valueOf(deathAnimDurations[i]));
         nbttagcompound.put("DeathAnimDurations", deathDurationsList);
+        ListTag deathSoundsList = new ListTag();
+        for (int i = 0; i < deathAnimCount; i++) {
+            String sound = deathSoundNames[i];
+            deathSoundsList.add(StringTag.valueOf(sound == null ? "" : sound));
+        }
+        nbttagcompound.put("DeathSoundNames", deathSoundsList);
 
         return nbttagcompound;
     }
@@ -197,6 +205,8 @@ public class CustomModelData {
             for (int i = 0; i < MAX_HURTS; i++)
                 if (hurtSoundNames[i] == null) hurtSoundNames[i] = "";
 
+            // 旧存档没有独立死亡音效，重读旧数据时也不能遗留上一份配置。
+            java.util.Arrays.fill(deathSoundNames, "");
             if (nbttagcompound.contains("DeathAnimCount")) {
                 deathAnimCount = Math.min(nbttagcompound.getInt("DeathAnimCount"), MAX_DEATHS);
                 if (deathAnimCount <= 0) deathAnimCount = 5;
@@ -219,6 +229,11 @@ public class CustomModelData {
                     ListTag list = nbttagcompound.getList("DeathAnimDurations", 5);
                     for (int i = 0; i < Math.min(list.size(), deathAnimCount); i++)
                         deathAnimDurations[i] = list.getFloat(i);
+                }
+                if (nbttagcompound.contains("DeathSoundNames")) {
+                    ListTag list = nbttagcompound.getList("DeathSoundNames", 8);
+                    for (int i = 0; i < Math.min(list.size(), deathAnimCount); i++)
+                        deathSoundNames[i] = list.getString(i);
                 }
             }
 
@@ -311,6 +326,7 @@ public class CustomModelData {
     public int[] getDeathWeights() { return deathWeights; }
     public float[] getDeathHealthThresholds() { return deathHealthThresholds; }
     public float[] getDeathAnimDurations() { return deathAnimDurations; }
+    public String[] getDeathSoundNames() { return deathSoundNames; }
     public int getDeathAnimCount() { return deathAnimCount; }
     public void setDeathAnimCount(int count) { this.deathAnimCount = Math.min(count, MAX_DEATHS); }
     public void addDeathAnim() {
@@ -319,6 +335,7 @@ public class CustomModelData {
             deathWeights[deathAnimCount] = 1;
             deathHealthThresholds[deathAnimCount] = 100f;
             deathAnimDurations[deathAnimCount] = 2f;
+            deathSoundNames[deathAnimCount] = "";
             deathAnimCount++;
         }
     }
@@ -329,12 +346,14 @@ public class CustomModelData {
             deathWeights[i] = deathWeights[i + 1];
             deathHealthThresholds[i] = deathHealthThresholds[i + 1];
             deathAnimDurations[i] = deathAnimDurations[i + 1];
+            deathSoundNames[i] = deathSoundNames[i + 1];
         }
         deathAnimCount--;
         deathAnimNames[deathAnimCount] = "";
         deathWeights[deathAnimCount] = 1;
         deathHealthThresholds[deathAnimCount] = 100f;
         deathAnimDurations[deathAnimCount] = 2f;
+        deathSoundNames[deathAnimCount] = "";
     }
 
 }

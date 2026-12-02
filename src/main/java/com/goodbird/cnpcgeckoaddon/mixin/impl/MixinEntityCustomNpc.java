@@ -40,6 +40,7 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
             if (pending != null) {
                 Entity pendingEntity = this.modelData.getEntity(this);
                 if (pendingEntity instanceof EntityCustomModel pendingModel) {
+                    pendingModel.owner = this;
                     pendingModel.requestManualAnim(pending.animName, pending.instant, pending.priority);
                 } else {
                     if (++pending.tries < 100) {
@@ -63,6 +64,7 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
         // NPC kept using stale animation/sound tables until it was respawned.
         modelEntity.owner = this;
         gecko$syncConfig(modelEntity, data);
+        modelEntity.updateDeathState();
 
         if (data.getHeight() != modelEntity.getBbHeight() || data.getWidth() != modelEntity.getBbWidth()) {
             modelEntity.setSize(data.getWidth(), data.getHeight());
@@ -90,7 +92,8 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
         // attack 被 skill5 顶掉，同一毫秒内两次 START）。表现就是受伤/攻击动画
         // 播一半被替换、随机抽搐。动画一律由服务端定夺、发包同步给所有客户端。
         if (!level().isClientSide) {
-            if (this.hurtTime > 0 && !modelEntity.hurtAnimationPlaying) {
+            boolean dead = this.isKilled() || this.isDeadOrDying();
+            if (!dead && this.hurtTime > 0 && !modelEntity.hurtAnimationPlaying) {
                 String hurtAnim = modelEntity.pickWeightedHurtAnim();
                 if (hurtAnim == null) hurtAnim = data.getHurtAnim();
                 if (hurtAnim != null && !hurtAnim.isEmpty()) {
@@ -102,17 +105,17 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
                 modelEntity.hurtAnimationPlaying = false;
             }
 
-            if (this.deathTime == 1 && !modelEntity.deathAnimationPlaying) {
+            if (dead && !modelEntity.deathAnimationPlaying) {
                 String deathAnim = modelEntity.pickWeightedDeathAnim();
                 if (deathAnim == null || deathAnim.isEmpty()) {
                     deathAnim = data.getHurtAnim();
                 }
                 if (deathAnim != null && !deathAnim.isEmpty()) {
                     modelEntity.playDeathAnimation(deathAnim);
+                    playGeckoSound(modelEntity.currentDeathSound);
                 }
-            }
-            if (this.deathTime <= 0) {
-                modelEntity.deathAnimationPlaying = false;
+                // 没有可用动画也只选择一次，尸体存续期间不反复抽取。
+                modelEntity.deathAnimationPlaying = true;
             }
         }
 
@@ -175,6 +178,7 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
         System.arraycopy(data.getDeathWeights(), 0, modelEntity.deathWeights, 0, CustomModelData.MAX_DEATHS);
         System.arraycopy(data.getDeathHealthThresholds(), 0, modelEntity.deathHealthThresholds, 0, CustomModelData.MAX_DEATHS);
         System.arraycopy(data.getDeathAnimDurations(), 0, modelEntity.deathAnimDurations, 0, CustomModelData.MAX_DEATHS);
+        System.arraycopy(data.getDeathSoundNames(), 0, modelEntity.deathSoundNames, 0, CustomModelData.MAX_DEATHS);
 
         // Only ask for an animation resync when the animation config really changed.
         // Doing it unconditionally would restart the base loop and flicker.

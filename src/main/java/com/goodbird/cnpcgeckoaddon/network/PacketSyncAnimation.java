@@ -105,6 +105,7 @@ public class PacketSyncAnimation {
             if (npc.modelData == null) { return; }
             if (!(npc.modelData.getEntity(npc) instanceof EntityCustomModel entityCustomModel)) { PENDING.put(packet.id, new PendingAnim(packet.animName, packet.instant, packet.priority)); return; }
             PENDING.remove(packet.id);
+            entityCustomModel.owner = npc;
             // 按优先级仲裁：低优先级动画（如攻击）不会打断正在播放的脚本/死亡动画
             entityCustomModel.requestManualAnim(packet.animName, packet.instant, packet.priority);
         }

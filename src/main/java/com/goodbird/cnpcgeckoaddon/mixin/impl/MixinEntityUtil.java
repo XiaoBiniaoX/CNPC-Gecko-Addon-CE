@@ -43,6 +43,7 @@ public class MixinEntityUtil {
             System.arraycopy(display.getCustomModelData().getDeathWeights(), 0, modelEntity.deathWeights, 0, modelEntity.MAX_DEATHS);
             System.arraycopy(display.getCustomModelData().getDeathHealthThresholds(), 0, modelEntity.deathHealthThresholds, 0, modelEntity.MAX_DEATHS);
             System.arraycopy(display.getCustomModelData().getDeathAnimDurations(), 0, modelEntity.deathAnimDurations, 0, modelEntity.MAX_DEATHS);
+            System.arraycopy(display.getCustomModelData().getDeathSoundNames(), 0, modelEntity.deathSoundNames, 0, modelEntity.MAX_DEATHS);
             modelEntity.deathAnimCount = display.getCustomModelData().getDeathAnimCount();
             modelEntity.size = npc.display.getSize();
             if(npc.inventory.getLeftHand()!=null) {

@@ -47,8 +47,7 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
     // ========== 一次性动画优先级 ==========
     // 期望优先级：脚本播放 > 死亡 > 受伤 > 攻击 > 走路 > 待机。
     // 走路/待机（base 分支）天然最低，因为一次性动画分支在它之前 return。
-    // 上面 4 种一次性动画共用 manualAnimName 这一个槽，所以必须显式记录优先级来仲裁，
-    // 否则谁最后写谁生效（旧行为：攻击能覆盖脚本动画，受伤反被攻击挡住）。
+    // 脚本/受伤/攻击使用 manualAnimName；死亡独立保存以便保持末帧，仍遵循此优先级。
     /** 无一次性动画。 */
     public static final int PRIO_NONE = 0;
     /** 攻击动画：最低，可被任何其他一次性动画打断。 */
@@ -112,8 +111,13 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
     public int[] deathWeights = new int[MAX_DEATHS];
     public float[] deathHealthThresholds = new float[MAX_DEATHS];
     public float[] deathAnimDurations = new float[MAX_DEATHS];
+    public String[] deathSoundNames = new String[MAX_DEATHS];
+    public String currentDeathSound = null;
     public int deathAnimCount = 5;
     public boolean deathAnimationPlaying = false;
+    private String deathAnimName = null;
+    private RawAnimation deathAnimRaw = null;
+    private boolean deathStateObserved = false;
 
     // B fix: track current base animation to avoid unnecessary setAnimation calls
     private String currentBaseAnimName = "";
@@ -190,6 +194,20 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
         // 实测日志中 16 次 REJECT 的 heldTicks 全是 0，正是这个症状。
         // 仲裁只在客户端做；服务端只负责发包（发包在调用方，不依赖本方法的返回值）。
         if (!level().isClientSide) return false;
+        updateDeathState();
+        if (priority == PRIO_DEATH) {
+            // 复活后才到达的旧包（含模型未创建时的补播）不能重新挂上死亡姿势。
+            if (!isOwnerDead()) return false;
+            // 死亡独立保持，不经过普通一次性动画的结束判定和40秒看门狗。
+            deathAnimName = animName;
+            deathAnimRaw = null;
+            deathAnimationPlaying = true;
+            pendingAnimName = null;
+            pendingAnimPriority = PRIO_NONE;
+            if (manualAnimPriority < PRIO_SCRIPT) clearManualAnim();
+            return true;
+        }
+        if (priority < PRIO_DEATH && (deathAnimationPlaying || isOwnerDead())) return false;
         // 已有更高优先级动画在播放：拒绝当次抢镜，但记进补播槽，等它播完再放。
         // manualAnimName 为 null 时视为无动画（优先级归零兜底）。
         if (manualAnimName != null && priority < manualAnimPriority) {
@@ -251,10 +269,38 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
         requestManualAnim(name, instant, priority);
     }
 
+    private boolean isOwnerDead() {
+        return owner != null && (owner.isKilled() || owner.isDeadOrDying());
+    }
+
+    /** 跟随宿主真实尸体状态；不把普通躺下姿态或固定时长当作死亡。 */
+    public void updateDeathState() {
+        if (isOwnerDead()) {
+            if (!deathStateObserved) {
+                deathStateObserved = true;
+                resetAttackState();
+                pendingAnimName = null;
+                pendingAnimPriority = PRIO_NONE;
+                dialogAnimName = null;
+                dialogAnimRaw = null;
+                if (manualAnimPriority < PRIO_SCRIPT) clearManualAnim();
+            }
+        } else if (deathStateObserved || deathAnimationPlaying) {
+            deathStateObserved = false;
+            deathAnimationPlaying = false;
+            deathAnimName = null;
+            deathAnimRaw = null;
+            currentDeathSound = null;
+            currentBaseAnimName = "";
+            if (manualAnimName == null) currentOverrideAnim = "";
+        }
+    }
+
     private PlayState predicateMovement(AnimationState<EntityCustomModel> event) {
         // 4.8.5 的原生时间轴可能从宿主已有 tick 起算，先同步本帧，避免看门狗首帧误超时。
         ownAnimTime = event.getAnimationTick();
         AnimationController<?> controller = event.getController();
+        updateDeathState();
         if (needsAnimResync) {
             // A reset happened while this model entity was kept alive: throw away every
             // cached override/base state so idle/walk is re-applied from scratch.
@@ -267,7 +313,7 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
             dialogAnimRaw = null;
             currentBaseAnimName = "";
             hurtAnimationPlaying = false;
-            deathAnimationPlaying = false;
+            deathAnimRaw = null;
             stableTicks = 0;
             controller.forceAnimationReset();
         }
@@ -285,7 +331,6 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
                 pendingAnimName = null;
                 pendingAnimPriority = PRIO_NONE;
                 hurtAnimationPlaying = false;
-                deathAnimationPlaying = false;
             }
         } else {
             manualAnimWatchName = null;
@@ -350,6 +395,21 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
                     return PlayState.CONTINUE;
                 }
             }
+        }
+        if (deathAnimName != null) {
+            if (deathAnimRaw == null) deathAnimRaw = RawAnimation.begin().thenPlayAndHold(deathAnimName);
+            if (controller.getCurrentRawAnimation() != deathAnimRaw) {
+                controller.forceAnimationReset();
+                controller.transitionLength(0);
+                controller.setAnimation(deathAnimRaw);
+                controller.transitionLength(configuredTransitionTicks());
+                currentOverrideAnim = deathAnimName;
+            }
+            // 配置错误仍保留原生死亡姿态，不反复重建无效动画。
+            if (controller.getCurrentRawAnimation() == deathAnimRaw) return PlayState.CONTINUE;
+            deathAnimName = null;
+            deathAnimRaw = null;
+            deathAnimationPlaying = false;
         }
         if (dialogAnimName != null) {
             if (controller.getAnimationState() == AnimationController.State.STOPPED) {
@@ -448,6 +508,7 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
             deathWeights[i] = 1;
             deathHealthThresholds[i] = 100f;
             deathAnimDurations[i] = 2f;
+            deathSoundNames[i] = "";
         }
     }
 
@@ -535,7 +596,7 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
     public void playDeathAnimation(String deathAnimName) {
         if (deathAnimName == null || deathAnimName.isEmpty()) return;
         // 死亡动画高于受伤/攻击，但低于脚本播放。
-        requestManualAnim(deathAnimName, false, PRIO_DEATH);
+        if (level().isClientSide && !requestManualAnim(deathAnimName, false, PRIO_DEATH)) return;
         this.deathAnimationPlaying = true;
         if (!level().isClientSide && owner != null) {
             NetworkWrapper.sendToAll(new PacketSyncAnimation(owner.getId(), deathAnimName, false, PRIO_DEATH));
@@ -543,6 +604,7 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
     }
 
     public String pickWeightedDeathAnim() {
+        currentDeathSound = null;
         int totalWeight = 0;
         int validCount = 0;
         for (int i = 0; i < deathAnimCount; i++) {
@@ -557,7 +619,10 @@ public class EntityCustomModel extends Animal implements GeoAnimatable, GeoEntit
         for (int i = 0; i < deathAnimCount; i++) {
             if (deathAnimNames[i] != null && !deathAnimNames[i].isEmpty()) {
                 cumulative += Math.max(deathWeights[i], 0);
-                if (rand < cumulative) return deathAnimNames[i];
+                if (rand < cumulative) {
+                    currentDeathSound = deathSoundNames[i];
+                    return deathAnimNames[i];
+                }
             }
         }
         return null;
