@@ -41,7 +41,7 @@ import java.util.function.Consumer;
 /** 原版控件的模型编辑台，资源浏览与设置共用右侧区域。 */
 public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListener {
     private static final int ANIM_ROW_H = 24;
-    private static final int BROWSE_ROW_H = 22;
+    private static final int BROWSE_ROW_H = 20;
     private static final int MODEL_ROW_H = 34;
     private static final int MODEL_ROWS = 9;
     private static final int SCROLL_GUTTER = 10;
@@ -51,9 +51,11 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
     private final int[] offsets = new int[4];
     private int leftWidth, contentX, contentY, contentWidth, bottom, listTop, visibleRows;
     private GeckoPreview preview;
+    private final PreviewSizeComparison sizeComparison = new PreviewSizeComparison();
     private float rotation, zoom = 1;
     private boolean rotating, draggingScroll, draggingDirectories;
     private int modelOffset;
+    private int previewSwatchSize;
     private String message = "";
     private int browseTarget;
     private List<String> options = List.of();
@@ -92,8 +94,8 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
 
     @Override
     public void init() {
-        imageWidth = Math.min(width - 12, 680);
-        imageHeight = Math.min(height - 12, 390);
+        imageWidth = Math.min(width - 12, browseTarget != 0 ? 860 : 680);
+        imageHeight = Math.min(height - 12, browseTarget != 0 ? 460 : 390);
         super.init();
         if (!normalizedDisplay) {
             normalizedDisplay = true;
@@ -102,9 +104,9 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
             npc.textureLocation = null;
         }
         if (preview == null) preview = new GeckoPreview(npc);
-        leftWidth = Math.max(92, imageWidth / 3);
+        leftWidth = browseTarget != 0 ? Math.max(92, Math.min(180, imageWidth / 4)) : Math.max(92, imageWidth / 3);
         contentX = guiLeft + leftWidth + 12;
-        contentY = guiTop + 52;
+        contentY = guiTop + (browseTarget != 0 ? 32 : 52);
         contentWidth = imageWidth - leftWidth - 22;
         bottom = guiTop + imageHeight - 30;
         animationFields.clear();
@@ -112,16 +114,17 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
         animationSetters.clear();
         headerLabels.clear();
 
-        int tabWidth = (contentWidth - 2) / 2;
-        String[] tabs = {"model_material", "animations"};
-        for (int i = 0; i < tabs.length; i++) {
-            GuiButtonNop button = new GuiButtonNop(this, 800 + i, contentX + i * (tabWidth + 2), guiTop + 26,
-                    i == 1 ? contentWidth - tabWidth - 2 : tabWidth, 20, text(tabs[i]));
-            button.active = i != tab;
-            addButton(button);
+        if (browseTarget == 0) {
+            int tabWidth = (contentWidth - 2) / 2;
+            String[] tabs = {"model_material", "animations"};
+            for (int i = 0; i < tabs.length; i++) {
+                GuiButtonNop button = new GuiButtonNop(this, 800 + i, contentX + i * (tabWidth + 2), guiTop + 26,
+                        i == 1 ? contentWidth - tabWidth - 2 : tabWidth, 20, text(tabs[i]));
+                button.active = i != tab;
+                addButton(button);
+            }
+            addButton(new GuiButtonNop(this, 810, guiLeft + imageWidth - 80, guiTop + imageHeight - 24, 72, 20, "gui.done"));
         }
-        addButton(new GuiButtonNop(this, 810, guiLeft + imageWidth - 80, guiTop + imageHeight - 24, 72, 20,
-                browseTarget == 0 ? "gui.done" : "gui.back"));
         addButton(new GuiButtonNop(this, 811, guiLeft + 8, guiTop + imageHeight - 24, leftWidth - 4, 20, text("reset_view")));
         if (browseTarget != 0) createBrowser();
         else if (tab == 0) createModelPage();
@@ -202,25 +205,21 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
         int weightW = 22;
         int frameW = 28;
         int soundW = 24;
-        int secW = 26;
         int gap = 2;
         if (contentWidth < 240) {
             weightW = 20;
             frameW = 24;
             soundW = 18;
-            secW = 22;
         }
         if (section == 2) frameW = 0;
-        if (section == 3) soundW = 0;
-        int fixed = idxW + delW + weightW + frameW + soundW + gap * 4 + (section == 3 ? secW + gap : 0);
+        int fixed = idxW + delW + weightW + frameW + soundW + gap * 4;
         int nameW = contentWidth - SCROLL_GUTTER - fixed;
         int nameX = contentX + idxW;
         int nameFieldW = Math.max(22, nameW - 20);
         int browseX = nameX + nameFieldW + 1;
         int weightX = nameX + nameW + gap;
         int frameX = weightX + weightW + gap;
-        int secX = frameX + frameW + gap;
-        int soundX = (section == 3 ? secX + secW : frameX + frameW) + gap;
+        int soundX = frameX + frameW + gap;
         int delX = contentX + contentWidth - SCROLL_GUTTER - delW;
 
         int headerY = listTop - 13;
@@ -228,8 +227,7 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
         graphicsLabel(text("col_name"), nameX, headerY);
         graphicsLabel(text("short_weight"), weightX, headerY);
         if (section != 2) graphicsLabel(text(section == 1 ? "short_frame" : "short_hp"), frameX, headerY);
-        if (section == 3) graphicsLabel(text("seconds"), secX, headerY);
-        if (section != 3) graphicsLabel(text("short_sound"), soundX, headerY);
+        graphicsLabel(text("short_sound"), soundX, headerY);
 
         for (int row = 0; row < Math.min(visibleRows, count() - offsets[section]); row++) {
             int index = offsets[section] + row;
@@ -244,20 +242,16 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
                 field(400 + index, frameX, y + 3, frameW,
                         "" + (section == 1 ? data().getAttackFrames()[index] : data().getDeathHealthThresholds()[index]));
             }
-            if (section == 3) {
-                field(500 + index, secX, y + 3, secW, "" + data().getDeathAnimDurations()[index]);
-            }
-            // 当前存档只有攻击/受伤音效，死亡页不能误改受伤音效数组。
-            if (section != 3) {
-                String sound = sounds()[index];
-                addButton(new GuiButtonNop(this, 600 + index, soundX, y + 2, soundW, 18,
-                        text("short_sound") + (sound == null || sound.isEmpty() ? "" : "*")));
-            }
+            String sound = sounds()[index];
+            addButton(new GuiButtonNop(this, 600 + index, soundX, y + 2, soundW, 18,
+                    text("short_sound") + (sound == null || sound.isEmpty() ? "" : "*")));
             addButton(new GuiButtonNop(this, 700 + index, delX, y + 2, delW, 18, "×"));
         }
         addButton(new GuiButtonNop(this, 830, contentX, bottom - 21, 70, 20, "+ " + text("add")));
         getButton(830).active = count() < 20;
         addLabel(new GuiLabel(830, count() + " / 20", contentX + 76, bottom - 15, 0x404040));
+        if (section == 3) addLabel(new GuiLabel(831,
+                font.plainSubstrByWidth(text("death_hold"), Math.max(0, contentWidth - 124)), contentX + 118, bottom - 15, 0x555555));
     }
 
     private void graphicsLabel(String value, int x, int y) {
@@ -295,7 +289,11 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
     }
 
     private String[] sounds() {
-        return section == 1 ? data().getAttackSoundNames() : data().getHurtSoundNames();
+        return switch (section) {
+            case 1 -> data().getAttackSoundNames();
+            case 2 -> data().getHurtSoundNames();
+            default -> data().getDeathSoundNames();
+        };
     }
 
     private BakedAnimations animationFile() {
@@ -400,9 +398,9 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
     }
 
     private void createBrowser() {
-        directoryWidth = Math.min(154, contentWidth * 2 / 5);
-        fileX = contentX + directoryWidth + 6;
-        fileWidth = contentWidth - directoryWidth - 6;
+        directoryWidth = (contentWidth - 8) / 2;
+        fileX = contentX + directoryWidth + 8;
+        fileWidth = contentWidth - directoryWidth - 8;
         addLabel(new GuiLabel(900, text("search"), contentX, contentY, 0x404040));
         GuiTextFieldNop search = field(901, contentX + 36, contentY - 4, contentWidth - 36, query);
         search.setResponder(value -> {
@@ -410,14 +408,13 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
             browseOffset = 0;
             updateFiltered();
         });
-        listTop = contentY + 36;
-        visibleRows = Math.max(1, (bottom - 70 - listTop) / BROWSE_ROW_H);
+        listTop = contentY + 28;
+        visibleRows = Math.max(1, (bottom - 36 - listTop) / BROWSE_ROW_H);
         updateFiltered();
-        addLabel(new GuiLabel(902, text("value"), contentX, bottom - 65, 0x404040));
-        GuiTextFieldNop input = field(902, contentX, bottom - 54, contentWidth, candidate);
+        GuiTextFieldNop input = field(902, contentX, bottom - 18, contentWidth, candidate);
         input.setResponder(value -> candidate = value);
-        addButton(new GuiButtonNop(this, 840, contentX, bottom - 26, (contentWidth - 4) / 2, 20, text("apply")));
-        addButton(new GuiButtonNop(this, 841, contentX + (contentWidth + 4) / 2, bottom - 26, (contentWidth - 4) / 2, 20, "gui.cancel"));
+        addButton(new GuiButtonNop(this, 840, contentX, bottom + 6, directoryWidth, 20, text("apply")));
+        addButton(new GuiButtonNop(this, 841, fileX, bottom + 6, fileWidth, 20, "gui.cancel"));
     }
 
     @Override
@@ -534,7 +531,7 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
         else if (id >= 400 && id < 420) {
             if (section == 1) data().getAttackFrames()[id - 400] = number(field, 0, 1000, 0);
             else data().getDeathHealthThresholds()[id - 400] = number(field, 0.1f, 100, 100);
-        } else if (id >= 500 && id < 520) data().getDeathAnimDurations()[id - 500] = number(field, 0.1f, 9999, 5);
+        }
     }
 
     private float number(GuiTextFieldNop field, float min, float max, float fallback) {
@@ -581,8 +578,14 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
             else if (browseTarget == 12) overlay = candidate.isEmpty() ? null : ResourceLocation.tryParse(candidate);
             else if (browseTarget == 21 || browseTarget == 22 || browseTarget >= 100) animation = candidate;
         }
-        int swatchHeight = browseTarget == 11 || browseTarget == 12 ? Math.min(leftWidth - 20, 64) + 8 : 0;
-        preview.render(graphics, px, py, pw, ph - 17 - swatchHeight, model, animFile, texture, overlay, animation, rotation, zoom);
+        int sizeHeight = PreviewSizeComparison.heightFor(pw);
+        previewSwatchSize = browseTarget == 11 || browseTarget == 12
+                ? Math.min(Math.min(leftWidth - 20, 64), Math.max(0, ph - 17 - sizeHeight - 48)) : 0;
+        int swatchHeight = previewSwatchSize > 0 ? previewSwatchSize + 8 : 0;
+        int viewH = Math.max(16, ph - 17 - swatchHeight - sizeHeight);
+        preview.render(graphics, px, py, pw, viewH, model, animFile, texture, overlay, animation, rotation, zoom);
+        sizeComparison.render(graphics, font, px, py + viewH, pw, preview.modelWidth(), preview.modelHeight(),
+                data().getWidth(), data().getHeight());
         graphics.drawString(font, font.plainSubstrByWidth(animation.isEmpty() ? text("preview") : animation, pw - 12), px + 6, py + ph - 13, 0xcccccc, false);
 
         if (browseTarget != 0) renderBrowser(graphics, mouseX, mouseY);
@@ -595,7 +598,8 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
                 renderScrollBar(graphics, contentX + contentWidth - 6, count(), offsets[section], ANIM_ROW_H);
             } else if (tab == 0) renderScrollBar(graphics, contentX + contentWidth - 6, MODEL_ROWS, modelOffset, MODEL_ROW_H);
         }
-        if (!message.isEmpty()) graphics.drawString(font, font.plainSubstrByWidth(message, contentWidth - 80), contentX, guiTop + imageHeight - 17, 0xaa2222, false);
+        if (browseTarget == 0 && !message.isEmpty()) graphics.drawString(font,
+                font.plainSubstrByWidth(message, contentWidth - 80), contentX, guiTop + imageHeight - 17, 0xaa2222, false);
         super.render(graphics, mouseX, mouseY, partialTicks);
         if (wrapper.subgui != null) return;
         String tooltip = "";
@@ -607,11 +611,11 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
                 if (!field.isMouseOver(mouseX, mouseY)) continue;
                 if (field.id >= 200 && field.id < 220) tooltip = text("weight_help");
                 else if (field.id >= 400 && field.id < 420) tooltip = text(section == 1 ? "frame_help" : "hp_help");
-                else if (field.id >= 500 && field.id < 520) tooltip = text("duration_help");
             }
             for (GuiButtonNop button : wrapper.npcbuttons.values()) {
                 if (!button.isMouseOver(mouseX, mouseY)) continue;
-                if (button.id >= 700 && button.id < 720) tooltip = text("delete_help");
+                if (button.id == 823) tooltip = text("death_hold_help");
+                else if (button.id >= 700 && button.id < 720) tooltip = text("delete_help");
                 else if (button.id >= 600 && button.id < 620) {
                     String sound = sounds()[button.id - 600];
                     tooltip = sound == null || sound.isEmpty() ? text("sound") : sound;
@@ -640,6 +644,8 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
             if (glow != null && glow.isMouseOver(mouseX, mouseY)) tooltip = text("overlay_glow_hint");
         }
         if (mouseX >= px && mouseX < px + pw && mouseY >= py && mouseY < py + ph) tooltip = text("view_help");
+        String sizeHelp = sizeComparison.tooltip(mouseX - px, mouseY - py - viewH);
+        if (!sizeHelp.isEmpty()) tooltip = sizeHelp;
         if (!tooltip.isEmpty()) graphics.renderTooltip(font, font.split(Component.literal(tooltip), Math.min(260, width - 20)), mouseX, mouseY);
     }
 
@@ -653,6 +659,8 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
 
     private void renderBrowser(GuiGraphics graphics, int mouseX, int mouseY) {
         int rowHeight = BROWSE_ROW_H;
+        graphics.drawString(font, font.plainSubstrByWidth(message.isEmpty() ? text("value") : message, contentWidth),
+                contentX, bottom - 30, message.isEmpty() ? 0x404040 : 0xaa2222, false);
         graphics.fill(contentX, listTop, contentX + directoryWidth, listTop + visibleRows * rowHeight, 0xff202020);
         graphics.fill(fileX, listTop, fileX + fileWidth, listTop + visibleRows * rowHeight, 0xff202020);
         graphics.drawString(font, text("directories"), contentX, listTop - 12, 0x666666, false);
@@ -665,12 +673,12 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
             boolean selected = directory.namespace.equals(browseNamespace) && directory.path.equals(browsePath);
             if (hover || selected) graphics.fill(contentX + 1, y + 1, contentX + directoryWidth - SCROLL_GUTTER, y + rowHeight - 1,
                     selected ? 0xff555555 : 0xff383838);
-            int x = contentX + 3 + Math.min(directory.depth, 3) * 8;
-            if (directory.hasChildren) graphics.drawString(font, expandedDirectories.contains(directory.key()) ? "-" : "+", x, y + 7, 0xaaaaaa, false);
+            int x = contentX + 3 + Math.min(directory.depth, 3) * 6;
+            if (directory.hasChildren) graphics.drawString(font, expandedDirectories.contains(directory.key()) ? "-" : "+", x, y + 6, 0xaaaaaa, false);
             x += 9;
             String name;
             if (directory.path.isEmpty()) {
-                drawModIcon(graphics, directory.namespace, x, y + 3);
+                drawModIcon(graphics, directory.namespace, x, y + 2);
                 x += 19;
                 name = namespaceLabel(directory.namespace);
             } else {
@@ -678,7 +686,9 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
                 x += 11;
                 name = directory.path.substring(directory.path.lastIndexOf('/', directory.path.length() - 2) + 1, directory.path.length() - 1);
             }
-            graphics.drawString(font, font.plainSubstrByWidth(name, contentX + directoryWidth - SCROLL_GUTTER - x - 2), x, y + 7, 0xffffff, false);
+            int nameWidth = contentX + directoryWidth - SCROLL_GUTTER - x - 2;
+            if (font.width(name) > nameWidth) name = font.plainSubstrByWidth(name, Math.max(0, nameWidth - font.width("…"))) + "…";
+            graphics.drawString(font, name, x, y + 6, 0xffffff, false);
         }
         for (int row = 0; row < Math.min(visibleRows, filtered.size() - browseOffset); row++) {
             String option = filtered.get(browseOffset + row);
@@ -686,15 +696,15 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
             boolean hover = mouseX >= fileX && mouseX < fileX + fileWidth - SCROLL_GUTTER && mouseY >= y && mouseY < y + rowHeight;
             if (option.equals(candidate) || hover) graphics.fill(fileX + 1, y + 1, fileX + fileWidth - SCROLL_GUTTER, y + rowHeight - 1,
                     option.equals(candidate) ? 0xff555555 : 0xff383838);
-            graphics.drawString(font, font.plainSubstrByWidth(label(option), fileWidth - SCROLL_GUTTER - 8), fileX + 4, y + 7, 0xffffff, false);
+            graphics.drawString(font, font.plainSubstrByWidth(label(option), fileWidth - SCROLL_GUTTER - 8), fileX + 4, y + 6, 0xffffff, false);
         }
         if (filtered.isEmpty()) graphics.drawString(font, font.plainSubstrByWidth(text("no_results"), fileWidth - SCROLL_GUTTER - 8), fileX + 4, listTop + 7, 0xaaaaaa, false);
         renderScrollBar(graphics, contentX + directoryWidth - 6, directories.size(), directoryOffset, rowHeight);
         renderScrollBar(graphics, fileX + fileWidth - 6, filtered.size(), browseOffset, rowHeight);
-        if (browseTarget == 11 || browseTarget == 12) {
+        if ((browseTarget == 11 || browseTarget == 12) && previewSwatchSize > 0) {
             ResourceLocation texture = ResourceLocation.tryParse(candidate);
             if (texture != null) {
-                int size = Math.min(leftWidth - 20, 64);
+                int size = previewSwatchSize;
                 int x = guiLeft + 8 + (leftWidth - 4 - size) / 2, y = bottom - 23 - size;
                 graphics.fill(x - 1, y - 1, x + size + 1, y + size + 1, 0xff777777);
                 RenderSystem.enableBlend();
@@ -830,7 +840,7 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
                     if (index < directories.size()) {
                         GuiTextFieldNop.unfocus();
                         Directory directory = directories.get(index);
-                        int arrowX = contentX + 3 + Math.min(directory.depth, 3) * 8;
+                        int arrowX = contentX + 3 + Math.min(directory.depth, 3) * 6;
                         if (directory.hasChildren && x < arrowX + 9) {
                             if (!expandedDirectories.remove(directory.key())) expandedDirectories.add(directory.key());
                         } else {
@@ -895,6 +905,12 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
     }
 
     @Override
+    public void removed() {
+        sizeComparison.close();
+        super.removed();
+    }
+
+    @Override
     public void onClose() {
         if (browseTarget != 0) {
             GuiTextFieldNop.unfocus();
@@ -906,6 +922,7 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
                 if (logo != null) Minecraft.getInstance().getTextureManager().release(logo.texture);
             }
             modLogos.clear();
+            sizeComparison.close();
             super.onClose();
         }
     }

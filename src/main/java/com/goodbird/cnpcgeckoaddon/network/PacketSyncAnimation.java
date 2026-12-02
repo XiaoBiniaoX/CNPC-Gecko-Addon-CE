@@ -47,6 +47,8 @@ public class PacketSyncAnimation implements CustomPacketPayload {
         if(!(entity instanceof EntityCustomNpc npc)) return;
         if(npc.modelData==null || !(npc.modelData.getEntity(npc) instanceof EntityCustomModel)) return;
         EntityCustomModel em = (EntityCustomModel) npc.modelData.getEntity(npc);
+        em.owner = npc;
+        em.updateDeathState();
         switch (packet.type) {
             case TYPE_DEATH:
                 if (!em.deathAnimationPlaying) {
@@ -54,18 +56,16 @@ public class PacketSyncAnimation implements CustomPacketPayload {
                 }
                 break;
             case TYPE_ATTACK:
+                if (em.isOwnerDead()) break;
                 em.currentAttackAnim = packet.animName;
-                em.manualAnimName = packet.animName;
-                em.manualAnimInstant = false;
+                em.setManualAnimation(packet.animName, false, false);
                 break;
             case TYPE_HURT:
-                em.manualAnimName = packet.animName;
-                em.manualAnimInstant = true;
+                em.setManualAnimation(packet.animName, true, false);
                 break;
             case TYPE_MANUAL:
             default:
-                em.manualAnimName = packet.animName;
-                em.manualAnimInstant = packet.instant;
+                em.setManualAnimation(packet.animName, packet.instant, true);
                 break;
         }
     }

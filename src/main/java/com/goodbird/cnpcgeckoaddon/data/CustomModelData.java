@@ -34,6 +34,7 @@ public class CustomModelData {
     private int[] deathWeights = new int[MAX_DEATHS];
     private float[] deathHealthThresholds = new float[MAX_DEATHS];
     private float[] deathAnimDurations = new float[MAX_DEATHS];
+    private String[] deathSoundNames = new String[MAX_DEATHS];
     private int deathAnimCount = 0;
 
     public CompoundTag writeToNBT(CompoundTag nbttagcompound) {
@@ -80,6 +81,8 @@ public class CustomModelData {
             tag.putInt("weight", deathWeights[i]);
             tag.putFloat("hpThreshold", deathHealthThresholds[i]);
             tag.putFloat("duration", deathAnimDurations[i]);
+            String snd = deathSoundNames[i];
+            if (snd != null && !snd.isEmpty()) tag.putString("sound", snd);
             deathList.add(tag);
         }
         nbttagcompound.put("DeathList", deathList);
@@ -133,6 +136,7 @@ public class CustomModelData {
                 deathWeights[i] = tag.getInt("weight");
                 deathHealthThresholds[i] = tag.getFloat("hpThreshold");
                 deathAnimDurations[i] = tag.getFloat("duration");
+                deathSoundNames[i] = tag.getString("sound");
             }
         }
     }
@@ -212,6 +216,7 @@ public class CustomModelData {
     public int[] getDeathWeights() { return deathWeights; }
     public float[] getDeathHealthThresholds() { return deathHealthThresholds; }
     public float[] getDeathAnimDurations() { return deathAnimDurations; }
+    public String[] getDeathSoundNames() { return deathSoundNames; }
     public int getDeathAnimCount() { return deathAnimCount; }
     public void addDeathAnim() {
         if (deathAnimCount < MAX_DEATHS) {
@@ -219,6 +224,7 @@ public class CustomModelData {
             deathWeights[deathAnimCount] = 1;
             deathHealthThresholds[deathAnimCount] = 100;
             deathAnimDurations[deathAnimCount] = 5;
+            deathSoundNames[deathAnimCount] = "";
             deathAnimCount++;
         }
     }
@@ -228,10 +234,12 @@ public class CustomModelData {
         System.arraycopy(deathWeights, idx + 1, deathWeights, idx, deathAnimCount - idx - 1);
         System.arraycopy(deathHealthThresholds, idx + 1, deathHealthThresholds, idx, deathAnimCount - idx - 1);
         System.arraycopy(deathAnimDurations, idx + 1, deathAnimDurations, idx, deathAnimCount - idx - 1);
+        System.arraycopy(deathSoundNames, idx + 1, deathSoundNames, idx, deathAnimCount - idx - 1);
         deathAnimNames[deathAnimCount - 1] = null;
         deathWeights[deathAnimCount - 1] = 0;
         deathHealthThresholds[deathAnimCount - 1] = 0;
         deathAnimDurations[deathAnimCount - 1] = 0;
+        deathSoundNames[deathAnimCount - 1] = "";
         deathAnimCount--;
     }
 }

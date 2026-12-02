@@ -6,7 +6,6 @@ import com.goodbird.cnpcgeckoaddon.mixin.IDataDisplay;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -37,8 +36,6 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
     private float lastHealth = 0;
     @Unique
     private boolean hurtAnimPlayedForThisHit = false;
-    @Unique
-    private int lastDeathTime = 0;
     @Unique
     private String currentHurtSound = null;
 
@@ -74,14 +71,17 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
         System.arraycopy(data.getDeathWeights(), 0, modelEntity.deathWeights, 0, CustomModelData.MAX_DEATHS);
         System.arraycopy(data.getDeathHealthThresholds(), 0, modelEntity.deathHealthThresholds, 0, CustomModelData.MAX_DEATHS);
         System.arraycopy(data.getDeathAnimDurations(), 0, modelEntity.deathAnimDurations, 0, CustomModelData.MAX_DEATHS);
+        System.arraycopy(data.getDeathSoundNames(), 0, modelEntity.deathSoundNames, 0, CustomModelData.MAX_DEATHS);
+        modelEntity.updateDeathState();
 
         if (data.getHeight() != modelEntity.getBbHeight() || data.getWidth() != modelEntity.getBbWidth()) {
             modelEntity.setSize(data.getWidth(), data.getHeight());
+            modelEntity.refreshDimensions();
             this.refreshDimensions();
         }
 
         // Hurt animation
-        if (this.hurtTime > 0 && lastHurtTime == 0 && !hurtAnimPlayedForThisHit) {
+        if (!modelEntity.isOwnerDead() && this.hurtTime > 0 && lastHurtTime == 0 && !hurtAnimPlayedForThisHit) {
             hurtAnimPlayedForThisHit = true;
             if (modelEntity.currentAttackAnim == null) {
                 String hurt = modelEntity.pickWeightedHurtAnim();
@@ -103,20 +103,20 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
         }
         lastHurtTime = this.hurtTime;
 
-        // Death animation (both sides, client has correct data from GUI)
-        if (this.deathTime > 0 && lastDeathTime == 0 && !modelEntity.deathAnimationPlaying) {
+        // 服务端每次死亡只选择一次，客户端接收同一动画，音效也仅由服务端播放。
+        if (!level().isClientSide && modelEntity.isOwnerDead()
+                && !modelEntity.deathAnimationPlaying && !modelEntity.deadWithoutAnim) {
             String deathAnim = modelEntity.pickWeightedDeathAnim();
-            if (deathAnim == null || deathAnim.isEmpty()) {
-                deathAnim = display.getCustomModelData().getHurtAnim();
-            }
             if (deathAnim != null && !deathAnim.isEmpty()) {
                 modelEntity.playDeathAnimation(deathAnim);
+                playSound(modelEntity.currentDeathSound);
+            } else {
+                modelEntity.deadWithoutAnim = true;
             }
         }
-        lastDeathTime = this.deathTime;
 
         // Attack frame-based damage (server only, matches 1.20.1 logic)
-        if (!level().isClientSide) {
+        if (!level().isClientSide && !modelEntity.isOwnerDead()) {
             if (modelEntity.currentAttackAnim != null && modelEntity.attackingTarget != null && !modelEntity.attackDamageDealt && modelEntity.currentAttackFrame > 0) {
                 int elapsedTicks = tickCount - modelEntity.attackAnimStartTick;
                 int targetTicks = (int)(modelEntity.currentAttackFrame * 20.0f);
@@ -136,18 +136,6 @@ public class MixinEntityCustomNpc extends EntityNPCInterface {
                 modelEntity.resetAttackState();
             }
         }
-    }
-
-    @Inject(method = "die", at = @At("HEAD"))
-    public void onDie(DamageSource source, CallbackInfo ci) {
-        if (level().isClientSide) return;
-        Entity entity = this.modelData.getEntity(this);
-        if (!(entity instanceof EntityCustomModel modelEntity)) return;
-        if (modelEntity.deathAnimationPlaying) return;
-        IDataDisplay display = (IDataDisplay) this.display;
-        CustomModelData data = display.getCustomModelData();
-        String deathAnim = (data.getDeathAnimCount() > 0) ? modelEntity.pickWeightedDeathAnim() : "";
-        modelEntity.playDeathAnimation(deathAnim);
     }
 
     @Unique

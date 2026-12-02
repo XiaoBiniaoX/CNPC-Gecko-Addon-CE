@@ -52,6 +52,13 @@ public final class GeckoPreview {
     public void render(GuiGraphics graphics, int x, int y, int width, int height,
                        String model, String animationFile, ResourceLocation texture, ResourceLocation overlay, String animation,
                        float rotation, float zoom) {
+        render(graphics, x, y, width, height, model, animationFile, texture, overlay, animation, rotation, zoom, true);
+    }
+
+    /** 小型离屏目标由宿主裁剪，不能使用按游戏窗口高度换算的 GUI 裁剪。 */
+    public void render(GuiGraphics graphics, int x, int y, int width, int height,
+                       String model, String animationFile, ResourceLocation texture, ResourceLocation overlay, String animation,
+                       float rotation, float zoom, boolean clipToGui) {
         ResourceLocation modelId = ResourceLocation.tryParse(model);
         ResourceLocation animationId = ResourceLocation.tryParse(animationFile);
         BakedGeoModel baked = modelId == null ? null : GeckoLibCache.getBakedModels().get(modelId);
@@ -101,7 +108,7 @@ public final class GeckoPreview {
         entity.setYRot(180 + rotation);
         // 先提交界面背景；实体只完整绘制一次，附加材质由渲染器的 reRender 图层完成。
         graphics.flush();
-        graphics.enableScissor(x, y, x + width, y + height);
+        if (clipToGui) graphics.enableScissor(x, y, x + width, y + height);
         graphics.pose().pushPose();
         try {
             graphics.pose().translate(x + width / 2f + rotatedCenterX * scale,
@@ -111,7 +118,7 @@ public final class GeckoPreview {
                     new Quaternionf().rotateZ((float)Math.PI), null, entity);
         } finally {
             graphics.pose().popPose();
-            graphics.disableScissor();
+            if (clipToGui) graphics.disableScissor();
         }
     }
 

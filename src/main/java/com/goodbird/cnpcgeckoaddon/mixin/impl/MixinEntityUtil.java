@@ -24,6 +24,7 @@ public class MixinEntityUtil {
             EntityCustomModel modelEntity = (EntityCustomModel) entity;
             EntityNPCInterface npc = (EntityNPCInterface) copied;
             modelEntity.owner = npc;
+            modelEntity.updateDeathState();
             npc.noCulling = true;
             IDataDisplay display = (IDataDisplay) npc.display;
             CustomModelData data = display.getCustomModelData();
@@ -59,6 +60,7 @@ public class MixinEntityUtil {
             System.arraycopy(data.getDeathWeights(), 0, modelEntity.deathWeights, 0, CustomModelData.MAX_DEATHS);
             System.arraycopy(data.getDeathHealthThresholds(), 0, modelEntity.deathHealthThresholds, 0, CustomModelData.MAX_DEATHS);
             System.arraycopy(data.getDeathAnimDurations(), 0, modelEntity.deathAnimDurations, 0, CustomModelData.MAX_DEATHS);
+            System.arraycopy(data.getDeathSoundNames(), 0, modelEntity.deathSoundNames, 0, CustomModelData.MAX_DEATHS);
 
             AnimatableManager animationData = modelEntity.getAnimatableInstanceCache().getManagerForId(modelEntity.getUUID().hashCode());
             for(Object obj : animationData.getAnimationControllers().values()){
@@ -67,6 +69,7 @@ public class MixinEntityUtil {
             }
             if(data.getHeight()!=modelEntity.getBbHeight() || data.getWidth() != modelEntity.getBbWidth()){
                 modelEntity.setSize(data.getWidth(), data.getHeight());
+                modelEntity.refreshDimensions();
                 npc.refreshDimensions();
             }
         }

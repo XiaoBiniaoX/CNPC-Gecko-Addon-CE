@@ -42,6 +42,8 @@ public class ModelCustom extends GeoModel<EntityCustomModel> {
     @Override
     public void setCustomAnimations(EntityCustomModel animatable, long instanceId, AnimationState<EntityCustomModel> animationState) {
         super.setCustomAnimations(animatable, instanceId, animationState);
+        // 尸体的头部也保留动画姿态，不用宿主朝向覆盖死亡末帧。
+        if (animatable.deathAnimationPlaying) return;
         GeoBone head = getAnimationProcessor().getBone(animatable.headBoneName);
 
         if (head != null) {
