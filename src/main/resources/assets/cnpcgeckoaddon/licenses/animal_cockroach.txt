@@ -1,0 +1,10 @@
+Source archive: 01animal_cockroach.zip
+Original author: not specified in the supplied files.
+Original model metadata:
+{
+  "name": "美洲大蠊",
+  "license": "CC BY-NC-SA 4.0"
+}
+Export changes: independent resource identifier; unbound animation bone tracks removed.
+GeckoLib 3 edition: pre/post discontinuities represented by adjacent numeric frames.
+The original model metadata was moved here because GeckoLib 3 rejects ysm_extra_info.

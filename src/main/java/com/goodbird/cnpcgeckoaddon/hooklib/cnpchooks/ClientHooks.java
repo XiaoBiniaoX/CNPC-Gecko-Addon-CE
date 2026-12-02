@@ -11,6 +11,7 @@ import com.goodbird.cnpcgeckoaddon.hooklib.asm.Hook;
 import com.goodbird.cnpcgeckoaddon.hooklib.asm.ReturnCondition;
 import com.goodbird.cnpcgeckoaddon.tile.TileEntityCustomModel;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.renderer.RenderItem;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
@@ -143,8 +144,10 @@ public class ClientHooks {
         GeckoPreview preview = previews.computeIfAbsent(gui, key -> new GeckoPreview(gui.npc));
         com.goodbird.cnpcgeckoaddon.data.ICustomModelData data = gui.npc.getCapability(CustomModelDataProvider.DATA_CAP, null);
         String overlay = gui.npc.display.getOverlayTexture();
-        int px = gui.guiLeft + 124, py = gui.guiTop + 50, width = gui.xSize - 128;
-        int viewH = 154 - PreviewSizeComparison.heightFor(width);
+        int px = gui.guiLeft + 124, py = gui.guiTop + 50, width = gui.xSize - 128, height = 154;
+        Gui.drawRect(px - 1, py - 1, px + width + 1, py + height + 1, 0xff777777);
+        Gui.drawRect(px, py, px + width, py + height, 0xff252525);
+        int viewH = height - PreviewSizeComparison.heightFor(width);
         preview.render(px, py, width, viewH, gui.npc, data.getModel(), data.getAnimFile(),
                 com.goodbird.cnpcgeckoaddon.utils.NpcTextureUtils.getNpcTexture(gui.npc), overlay.isEmpty() ? null : new ResourceLocation(overlay), data.getIdleAnim(), rotation, 1, true);
         PreviewSizeComparison size = sizes.computeIfAbsent(gui, key -> new PreviewSizeComparison());

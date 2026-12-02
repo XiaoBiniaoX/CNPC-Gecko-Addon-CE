@@ -1,0 +1,633 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.mosquito",
+				"texture_width": 64,
+				"texture_height": 64,
+				"visible_bounds_width": 4,
+				"visible_bounds_height": 2.5,
+				"visible_bounds_offset": [0, 0.75, 0]
+			},
+			"bones": [
+				{
+					"name": "XunWen",
+					"pivot": [0, 5, -2],
+					"rotation": [-10, 0, 0]
+				},
+				{
+					"name": "ZhuTi",
+					"parent": "XunWen",
+					"pivot": [-0.5, 10.6, -3],
+					"rotation": [12.5, 0, 0],
+					"cubes": [
+						{"origin": [-2, 9.1, -5.325], "size": [4, 3, 6], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "Tou",
+					"parent": "ZhuTi",
+					"pivot": [0, 10.5, -6.3],
+					"rotation": [37.5, 0, 0],
+					"cubes": [
+						{"origin": [-2, 9.4, -10.3], "size": [4, 1, 4], "uv": [31, 22]},
+						{"origin": [-1.5, 10.4, -10.3], "size": [3, 1, 4], "uv": [31, 27]},
+						{"origin": [-1, 9, -10.7], "size": [2, 1, 3], "uv": [0, 38]},
+						{"origin": [-2, 8.4, -10], "size": [4, 1, 2], "uv": [0, 18]}
+					]
+				},
+				{
+					"name": "KouQi",
+					"parent": "Tou",
+					"pivot": [0, 8.6, -9.4],
+					"rotation": [30, 0, 0],
+					"cubes": [
+						{"origin": [-0.1, 8.1, -17.49808], "size": [1, 1, 9], "uv": [1, 54]}
+					]
+				},
+				{
+					"name": "bone3",
+					"parent": "Tou",
+					"pivot": [0, 9.325, -7.675],
+					"rotation": [47.5, 0, 0],
+					"cubes": [
+						{"origin": [-1.975, 8.825, -8.675], "size": [3.95, 1, 2], "uv": [7, 38]}
+					]
+				},
+				{
+					"name": "ChuJiao",
+					"parent": "Tou",
+					"pivot": [-0.85, 10, -10.25],
+					"rotation": [36.83829, 7.57131, -9.97528],
+					"cubes": [
+						{"origin": [-1.1, 9.9, -10.5], "size": [0.5, 2, 0.5], "uv": [37, 12]}
+					]
+				},
+				{
+					"name": "ChuJiao2",
+					"parent": "ChuJiao",
+					"pivot": [-0.85, 11.8, -10.25],
+					"rotation": [-27.5, 0, 0],
+					"cubes": [
+						{"origin": [-1.075, 11.7, -10.5], "size": [0.45, 2, 0.5], "uv": [40, 28]}
+					]
+				},
+				{
+					"name": "ChuJiao3",
+					"parent": "ChuJiao2",
+					"pivot": [-0.85, 13.6, -10.25],
+					"rotation": [25, 0, 0],
+					"cubes": [
+						{"origin": [-1.1, 13.5, -10.5], "size": [0.45, 1, 0.5], "uv": [39, 59]}
+					]
+				},
+				{
+					"name": "ChuJiao4",
+					"parent": "Tou",
+					"pivot": [0.85, 10, -10.25],
+					"rotation": [36.83829, -7.57131, 9.97528],
+					"cubes": [
+						{"origin": [0.6, 9.9, -10.5], "size": [0.5, 2, 0.5], "uv": [37, 12]}
+					]
+				},
+				{
+					"name": "ChuJiao5",
+					"parent": "ChuJiao4",
+					"pivot": [0.85, 11.8, -10.25],
+					"rotation": [-27.5, 0, 0],
+					"cubes": [
+						{"origin": [0.625, 11.7, -10.5], "size": [0.45, 2, 0.5], "uv": [40, 28]}
+					]
+				},
+				{
+					"name": "ChuJiao6",
+					"parent": "ChuJiao5",
+					"pivot": [0.85, 13.6, -10.25],
+					"rotation": [25, 0, 0],
+					"cubes": [
+						{"origin": [0.65, 13.5, -10.5], "size": [0.45, 1, 0.5], "uv": [39, 59]}
+					]
+				},
+				{
+					"name": "Zui",
+					"parent": "Tou",
+					"pivot": [0.85, 9.2, -10.05],
+					"rotation": [109.33829, -7.57131, 9.97528],
+					"cubes": [
+						{"origin": [0.6, 9.1, -10.3], "size": [0.5, 1, 0.5], "uv": [60, 62]}
+					]
+				},
+				{
+					"name": "ChuJiao8",
+					"parent": "Zui",
+					"pivot": [0.85, 10.1, -10.05],
+					"rotation": [100, 0, 0],
+					"cubes": [
+						{"origin": [0.625, 10, -10.3], "size": [0.45, 1.4, 0.5], "uv": [60, 62]}
+					]
+				},
+				{
+					"name": "ChuJiao9",
+					"parent": "ChuJiao8",
+					"pivot": [0.875, 11.4, -10.05],
+					"rotation": [65, 0, 0],
+					"cubes": [
+						{"origin": [0.65, 11.3, -10.3], "size": [0.45, 2, 0.5], "uv": [59, 59]}
+					]
+				},
+				{
+					"name": "Zui3",
+					"parent": "Tou",
+					"pivot": [1.25, 9.2, -9.45],
+					"rotation": [-109.33829, 7.57131, 9.97528]
+				},
+				{
+					"name": "ChuJiao11",
+					"parent": "Zui3",
+					"pivot": [1.25, 10.1, -9.45],
+					"rotation": [-100, 0, 0],
+					"cubes": [
+						{"origin": [1.025, 10, -9.7], "size": [0.45, 1.4, 0.5], "uv": [18, 58]}
+					]
+				},
+				{
+					"name": "ChuJiao12",
+					"parent": "ChuJiao11",
+					"pivot": [1.275, 11.4, -9.45],
+					"rotation": [-65, 0, 0],
+					"cubes": [
+						{"origin": [1.05, 11.3, -9.7], "size": [0.45, 2, 0.5], "uv": [18, 58]}
+					]
+				},
+				{
+					"name": "Zui4",
+					"parent": "Tou",
+					"pivot": [-1.25, 9.2, -9.45],
+					"rotation": [-109.33829, -7.57131, -9.97528]
+				},
+				{
+					"name": "ChuJiao13",
+					"parent": "Zui4",
+					"pivot": [-1.25, 10.1, -9.45],
+					"rotation": [-100, 0, 0],
+					"cubes": [
+						{"origin": [-1.475, 10, -9.7], "size": [0.45, 1.4, 0.5], "uv": [18, 58]}
+					]
+				},
+				{
+					"name": "ChuJiao14",
+					"parent": "ChuJiao13",
+					"pivot": [-1.275, 11.4, -9.45],
+					"rotation": [-65, 0, 0],
+					"cubes": [
+						{"origin": [-1.5, 11.3, -9.7], "size": [0.45, 2, 0.5], "uv": [18, 58]}
+					]
+				},
+				{
+					"name": "Zui2",
+					"parent": "Tou",
+					"pivot": [-0.85, 9.2, -10.05],
+					"rotation": [109.33829, 7.57131, -9.97528],
+					"cubes": [
+						{"origin": [-1.1, 9.1, -10.3], "size": [0.5, 1, 0.5], "uv": [60, 62]}
+					]
+				},
+				{
+					"name": "ChuJiao7",
+					"parent": "Zui2",
+					"pivot": [-0.85, 10.1, -10.05],
+					"rotation": [100, 0, 0],
+					"cubes": [
+						{"origin": [-1.075, 10, -10.3], "size": [0.45, 1.4, 0.5], "uv": [60, 62]}
+					]
+				},
+				{
+					"name": "ChuJiao10",
+					"parent": "ChuJiao7",
+					"pivot": [-0.875, 11.4, -10.05],
+					"rotation": [65, 0, 0],
+					"cubes": [
+						{"origin": [-1.1, 11.3, -10.3], "size": [0.45, 2, 0.5], "uv": [59, 59]}
+					]
+				},
+				{
+					"name": "Tou_YanJing",
+					"parent": "Tou",
+					"pivot": [0, 10.5, -6.3]
+				},
+				{
+					"name": "bone",
+					"parent": "Tou_YanJing",
+					"pivot": [-1.5, 10.7, -8.5],
+					"rotation": [0, 0, -5],
+					"cubes": [
+						{"origin": [-2.50621, 9.62905, -10.54918], "size": [2, 2, 2], "uv": [13, 22]}
+					]
+				},
+				{
+					"name": "bone2",
+					"parent": "Tou_YanJing",
+					"pivot": [1.6, 10.7, -8.5],
+					"rotation": [0, 0, 5],
+					"cubes": [
+						{"origin": [0.60621, 9.62905, -10.54918], "size": [2, 2, 2], "uv": [13, 9]}
+					]
+				},
+				{
+					"name": "Tui",
+					"parent": "ZhuTi",
+					"pivot": [-0.5, 10.6, -3]
+				},
+				{
+					"name": "ZuoCe",
+					"parent": "Tui",
+					"pivot": [-0.5, 10.6, -3]
+				},
+				{
+					"name": "Qian",
+					"parent": "ZuoCe",
+					"pivot": [1.6, 9.6, -4.5],
+					"rotation": [18.83003, 10.59928, -17.23561],
+					"cubes": [
+						{"origin": [0.6, 4.9, -5.5], "size": [2, 5, 2], "uv": [32, 44]}
+					]
+				},
+				{
+					"name": "Zhong",
+					"parent": "Qian",
+					"pivot": [1.6, 4.4, -4.8],
+					"rotation": [-10.55866, -36.78488, -91.97379],
+					"cubes": [
+						{"origin": [1, -1.3, -5.6], "size": [1.4, 6, 1.4], "uv": [49, 7]}
+					]
+				},
+				{
+					"name": "Zhong2",
+					"parent": "Zhong",
+					"pivot": [1.7, -1.1, -4.9],
+					"rotation": [-5, 0, 82.5],
+					"cubes": [
+						{"origin": [1.2, -3.7, -5.4], "size": [1, 3, 1], "uv": [17, 30]}
+					]
+				},
+				{
+					"name": "Zhong3",
+					"parent": "Zhong2",
+					"pivot": [1.7, -3.8, -4.9],
+					"rotation": [0, 0, 5],
+					"cubes": [
+						{"origin": [1.3, -8.4, -5.2], "size": [0.8, 5, 0.6], "uv": [42, 45]}
+					]
+				},
+				{
+					"name": "Zhong4",
+					"parent": "Zhong3",
+					"pivot": [1.7, -8, -4.95],
+					"rotation": [0, 0, -50],
+					"cubes": [
+						{"origin": [1.3, -11.8, -5.25], "size": [0.8, 4, 0.6], "uv": [47, 7]}
+					]
+				},
+				{
+					"name": "Qian2",
+					"parent": "ZuoCe",
+					"pivot": [1.9, 10.2, -2.5],
+					"rotation": [16.75494, 9.78348, -14.83455],
+					"cubes": [
+						{"origin": [1.2, 5.5, -3.5], "size": [2, 5, 2], "uv": [24, 44]}
+					]
+				},
+				{
+					"name": "Zhong5",
+					"parent": "Qian2",
+					"pivot": [2.2, 5, -2.8],
+					"rotation": [12.5193, -1.19863, -103.76868],
+					"cubes": [
+						{"origin": [1.6, -0.7, -3.6], "size": [1.4, 6, 1.4], "uv": [48, 44]}
+					]
+				},
+				{
+					"name": "Zhong6",
+					"parent": "Zhong5",
+					"pivot": [2.3, -0.5, -2.9],
+					"rotation": [-4.83045, 1.29256, 97.44548],
+					"cubes": [
+						{"origin": [1.8, -4.1, -3.4], "size": [1, 4, 1], "uv": [0, 22]}
+					]
+				},
+				{
+					"name": "Zhong7",
+					"parent": "Zhong6",
+					"pivot": [2.3, -4.2, -2.9],
+					"rotation": [0, 0, 5],
+					"cubes": [
+						{"origin": [1.9, -9.8, -3.2], "size": [0.8, 6, 0.6], "uv": [42, 45]}
+					]
+				},
+				{
+					"name": "Zhong8",
+					"parent": "Zhong7",
+					"pivot": [2.3, -9.4, -2.95],
+					"rotation": [1.6575, -12.39135, -57.67995],
+					"cubes": [
+						{"origin": [1.9, -13.2, -3.25], "size": [0.8, 4, 0.6], "uv": [47, 7]}
+					]
+				},
+				{
+					"name": "Qian3",
+					"parent": "ZuoCe",
+					"pivot": [1.9, 10.8, -0.5],
+					"rotation": [9.20919, -26.14976, -10.11922],
+					"cubes": [
+						{"origin": [1.2, 6.1, -1.5], "size": [2, 5, 2], "uv": [16, 44]}
+					]
+				},
+				{
+					"name": "Zhong9",
+					"parent": "Qian3",
+					"pivot": [2.2, 5.6, -0.8],
+					"rotation": [20.64106, 10.45686, -126.45566],
+					"cubes": [
+						{"origin": [1.6, -1.1, -1.6], "size": [1.4, 7, 1.4], "uv": [44, 44]},
+						{"origin": [2.2, -0.6, -1.7], "size": [1.4, 4.4, 1.6], "uv": [14, 0]}
+					]
+				},
+				{
+					"name": "Zhong10",
+					"parent": "Zhong9",
+					"pivot": [2.3, -0.9, -0.9],
+					"rotation": [5.32631, 0.14472, 109.89386],
+					"cubes": [
+						{"origin": [1.8, -6.5, -1.4], "size": [1, 6, 1], "uv": [48, 0]}
+					]
+				},
+				{
+					"name": "Zhong11",
+					"parent": "Zhong10",
+					"pivot": [2.3, -6.6, -0.9],
+					"rotation": [0, 0, 5],
+					"cubes": [
+						{"origin": [1.9, -12.2, -1.2], "size": [0.8, 6, 0.6], "uv": [42, 45]}
+					]
+				},
+				{
+					"name": "Zhong12",
+					"parent": "Zhong11",
+					"pivot": [2.3, -11.8, -0.95],
+					"rotation": [-2.20462, -12.3071, -39.76228],
+					"cubes": [
+						{"origin": [1.9, -15.6, -1.25], "size": [0.8, 4, 0.6], "uv": [47, 7]}
+					]
+				},
+				{
+					"name": "YouCe",
+					"parent": "Tui",
+					"pivot": [0.5, 10.6, -3]
+				},
+				{
+					"name": "Qian4",
+					"parent": "YouCe",
+					"pivot": [-1.6, 9.6, -4.5],
+					"rotation": [18.83003, -10.59928, 17.23561],
+					"cubes": [
+						{"origin": [-2.6, 4.9, -5.5], "size": [2, 5, 2], "uv": [8, 44]}
+					]
+				},
+				{
+					"name": "Zhong13",
+					"parent": "Qian4",
+					"pivot": [-1.6, 4.4, -4.8],
+					"rotation": [-10.55866, 36.78488, 91.97379],
+					"cubes": [
+						{"origin": [-2.4, -1.3, -5.6], "size": [1.4, 6, 1.4], "uv": [47, 22]}
+					]
+				},
+				{
+					"name": "Zhong14",
+					"parent": "Zhong13",
+					"pivot": [-1.7, -1.1, -4.9],
+					"rotation": [-5, 0, -82.5],
+					"cubes": [
+						{"origin": [-2.2, -3.7, -5.4], "size": [1, 3, 1], "uv": [17, 17]}
+					]
+				},
+				{
+					"name": "Zhong15",
+					"parent": "Zhong14",
+					"pivot": [-1.7, -3.8, -4.9],
+					"rotation": [0, 0, -5],
+					"cubes": [
+						{"origin": [-2.1, -8.4, -5.2], "size": [0.8, 5, 0.6], "uv": [42, 45]}
+					]
+				},
+				{
+					"name": "Zhong16",
+					"parent": "Zhong15",
+					"pivot": [-1.7, -8, -4.95],
+					"rotation": [0, 0, 50],
+					"cubes": [
+						{"origin": [-2.1, -11.8, -5.25], "size": [0.8, 4, 0.6], "uv": [47, 7]}
+					]
+				},
+				{
+					"name": "Qian5",
+					"parent": "YouCe",
+					"pivot": [-1.9, 10.2, -2.5],
+					"rotation": [16.75494, -9.78348, 14.83455],
+					"cubes": [
+						{"origin": [-3.2, 5.5, -3.5], "size": [2, 5, 2], "uv": [0, 44]}
+					]
+				},
+				{
+					"name": "Zhong17",
+					"parent": "Qian5",
+					"pivot": [-2.2, 5, -2.8],
+					"rotation": [12.5193, 1.19863, 103.76868],
+					"cubes": [
+						{"origin": [-3, -0.7, -3.6], "size": [1.4, 6, 1.4], "uv": [45, 13]}
+					]
+				},
+				{
+					"name": "Zhong18",
+					"parent": "Zhong17",
+					"pivot": [-2.3, -0.5, -2.9],
+					"rotation": [-4.83045, -1.29256, -97.44548],
+					"cubes": [
+						{"origin": [-2.8, -4.1, -3.4], "size": [1, 4, 1], "uv": [0, 9]}
+					]
+				},
+				{
+					"name": "Zhong19",
+					"parent": "Zhong18",
+					"pivot": [-2.3, -4.2, -2.9],
+					"rotation": [0, 0, -5],
+					"cubes": [
+						{"origin": [-2.7, -9.8, -3.2], "size": [0.8, 6, 0.6], "uv": [42, 45]}
+					]
+				},
+				{
+					"name": "Zhong20",
+					"parent": "Zhong19",
+					"pivot": [-2.3, -9.4, -2.95],
+					"rotation": [1.6575, 12.39135, 57.67995],
+					"cubes": [
+						{"origin": [-2.7, -13.2, -3.25], "size": [0.8, 4, 0.6], "uv": [47, 7]}
+					]
+				},
+				{
+					"name": "Qian6",
+					"parent": "YouCe",
+					"pivot": [-1.9, 10.8, -0.5],
+					"rotation": [9.20919, 26.14976, 10.11922],
+					"cubes": [
+						{"origin": [-3.2, 6.1, -1.5], "size": [2, 5, 2], "uv": [41, 32]}
+					]
+				},
+				{
+					"name": "Zhong21",
+					"parent": "Qian6",
+					"pivot": [-2.2, 5.6, -0.8],
+					"rotation": [20.64106, -10.45686, 126.45566],
+					"cubes": [
+						{"origin": [-3, -1.1, -1.6], "size": [1.4, 7, 1.4], "uv": [40, 44]},
+						{"origin": [-3.6, -0.6, -1.7], "size": [1.4, 4.4, 1.6], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "Zhong22",
+					"parent": "Zhong21",
+					"pivot": [-2.3, -0.9, -0.9],
+					"rotation": [5.32631, -0.14472, -109.89386],
+					"cubes": [
+						{"origin": [-2.8, -6.5, -1.4], "size": [1, 6, 1], "uv": [45, 6]}
+					]
+				},
+				{
+					"name": "Zhong23",
+					"parent": "Zhong22",
+					"pivot": [-2.3, -6.6, -0.9],
+					"rotation": [0, 0, -5],
+					"cubes": [
+						{"origin": [-2.7, -12.2, -1.2], "size": [0.8, 6, 0.6], "uv": [42, 45]}
+					]
+				},
+				{
+					"name": "Zhong24",
+					"parent": "Zhong23",
+					"pivot": [-2.3, -11.8, -0.95],
+					"rotation": [-2.20462, 12.3071, 39.76228],
+					"cubes": [
+						{"origin": [-2.7, -15.6, -1.25], "size": [0.8, 4, 0.6], "uv": [47, 7]}
+					]
+				},
+				{
+					"name": "PiGu",
+					"parent": "ZhuTi",
+					"pivot": [1, 7, -2]
+				},
+				{
+					"name": "Jie1",
+					"parent": "PiGu",
+					"pivot": [1, 10.9, 0],
+					"rotation": [5, 0, 0],
+					"cubes": [
+						{"origin": [-1, 9.9, 0.5], "size": [2, 2, 3], "uv": [31, 37]}
+					]
+				},
+				{
+					"name": "Jie2",
+					"parent": "Jie1",
+					"pivot": [0.6, 10.4, 2.4],
+					"rotation": [-5, 0, 0],
+					"cubes": [
+						{"origin": [-1.4, 9.4, 2], "size": [3, 3, 4], "uv": [31, 13]}
+					]
+				},
+				{
+					"name": "Jie3",
+					"parent": "Jie2",
+					"pivot": [0.6, 10.9, 4.4],
+					"rotation": [-5, 0, 0],
+					"cubes": [
+						{"origin": [-1.9, 8.9, 4], "size": [4, 4, 5], "uv": [0, 22]}
+					]
+				},
+				{
+					"name": "Jie4",
+					"parent": "Jie3",
+					"pivot": [0.6, 10.9, 8.4],
+					"rotation": [-10, 0, 0],
+					"cubes": [
+						{"origin": [-2.1, 8.7, 8], "size": [4.4, 4.4, 5], "uv": [0, 9]}
+					]
+				},
+				{
+					"name": "Jie5",
+					"parent": "Jie4",
+					"pivot": [1.1, 11.5, 12.4],
+					"rotation": [-10, 0, 0],
+					"cubes": [
+						{"origin": [-1.6, 9.4, 12], "size": [3.4, 3.4, 4], "uv": [31, 6]}
+					]
+				},
+				{
+					"name": "Jie6",
+					"parent": "Jie5",
+					"pivot": [0.6, 11.2, 15.6],
+					"rotation": [-5, 0, 0],
+					"cubes": [
+						{"origin": [-1.1, 10.1, 15.2], "size": [2.4, 2.4, 3], "uv": [31, 32]}
+					]
+				},
+				{
+					"name": "ChiBang",
+					"parent": "ZhuTi",
+					"pivot": [1, 7, -2]
+				},
+				{
+					"name": "Zuo",
+					"parent": "ChiBang",
+					"pivot": [0.8, 13.3, -2],
+					"rotation": [0, 12.5, 7.5],
+					"cubes": [
+						{"origin": [-1.7, 12.8, -2], "size": [5, 1, 21], "uv": [0, 22]}
+					]
+				},
+				{
+					"name": "Zuo2",
+					"parent": "ChiBang",
+					"pivot": [-0.8, 13, -2],
+					"rotation": [0, -12.5, -7.5],
+					"cubes": [
+						{"origin": [-3.3, 12.225, -2], "size": [5, 1, 21], "uv": [0, 22], "mirror": true}
+					]
+				},
+				{
+					"name": "You",
+					"parent": "ChiBang",
+					"pivot": [-0.8, 12.8, -2],
+					"rotation": [0, 0, -7.5]
+				},
+				{
+					"name": "ZhuTi_Xie2",
+					"parent": "ZhuTi",
+					"pivot": [0, 14.01194, -4.146],
+					"rotation": [7.5, 0, 0],
+					"cubes": [
+						{"origin": [-2.6, 10.91194, -4.14597], "size": [5.175, 3, 3], "uv": [31, 0]}
+					]
+				},
+				{
+					"name": "ZhuTi_Xie",
+					"parent": "ZhuTi",
+					"pivot": [0, 11.51194, -5.54597],
+					"rotation": [27.5, 0, 0],
+					"cubes": [
+						{"origin": [-2.525, 10.01194, -7.04597], "size": [5.05, 3, 4], "uv": [0, 31]}
+					]
+				}
+			]
+		}
+	]
+}

@@ -15,6 +15,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import noppes.npcs.Server;
 import noppes.npcs.constants.EnumPacketClient;
@@ -183,6 +184,17 @@ public class CommonHooks {
         EntityCustomModel em = (EntityCustomModel) entity;
         if (npc.isKilled() || npc.getHealth() <= 0) {
             em.resetAttackState();
+            return true;
+        }
+        // CNPC's width-based spherical reach also expands vertically. Use the actual box gap.
+        // Check before the frame bypass so delayed damage cannot hit a target that moved away.
+        AxisAlignedBB sourceBox = npc.getEntityBoundingBox();
+        AxisAlignedBB targetBox = target.getEntityBoundingBox();
+        double dx = Math.max(0, Math.max(sourceBox.minX - targetBox.maxX, targetBox.minX - sourceBox.maxX));
+        double dy = Math.max(0, Math.max(sourceBox.minY - targetBox.maxY, targetBox.minY - sourceBox.maxY));
+        double dz = Math.max(0, Math.max(sourceBox.minZ - targetBox.maxZ, targetBox.minZ - sourceBox.maxZ));
+        double range = npc.stats.melee.getRange();
+        if (dx * dx + dy * dy + dz * dz > range * range) {
             return true;
         }
         if (em.frameAttackInProgress) {
