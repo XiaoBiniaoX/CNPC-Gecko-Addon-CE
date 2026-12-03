@@ -31,6 +31,7 @@ import java.util.zip.ZipFile;
 
 /** The 1.20.1 editor layout, adapted to CNPC's 1.12.2 screen lifecycle. */
 public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListener {
+    private static final int MODEL_ROWS = 8;
     private int tab, section, modelOffset;
     private final int[] offsets = new int[4];
     private int leftWidth, contentX, contentY, contentWidth, bottom, listTop, visibleRows;
@@ -110,17 +111,25 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
     private void createModelPage() {
         listTop = contentY;
         visibleRows = Math.max(1, (bottom - listTop) / 34);
-        modelOffset = MathHelper.clamp(modelOffset, 0, Math.max(0, 9 - visibleRows));
-        String[] labels = {"outer_model", "skin", "overlay", "overlay_glow", "head_bone", "transition_length", "hitbox_width", "hitbox_height", "hurt_tint"};
-        String[] values = {data().getModel(), npc.display.getSkinTexture(), npc.display.getOverlayTexture(), "", data().getHeadBoneName(), "" + data().getTransitionLengthTicks(), "" + data().getWidth(), "" + data().getHeight()};
-        for (int row = 0; row < Math.min(visibleRows, 9 - modelOffset); row++) {
+        modelOffset = MathHelper.clamp(modelOffset, 0, Math.max(0, MODEL_ROWS - visibleRows));
+        String[] labels = {"outer_model", "skin", "overlay", "overlay_glow", "head_bone", "transition_length", "hurt_tint"};
+        String[] values = {data().getModel(), npc.display.getSkinTexture(), npc.display.getOverlayTexture(), "", data().getHeadBoneName(), "" + data().getTransitionLengthTicks()};
+        for (int row = 0; row < Math.min(visibleRows, MODEL_ROWS - modelOffset); row++) {
             int index = modelOffset + row, y = listTop + row * 34;
             if (index < 3) resourceField(10 + index, y, labels[index], values[index]);
-            else if (index == 3 || index == 8) {
+            else if (index == 3 || index == 7) {
                 int id = index == 3 ? 35 : 34;
-                label(id, fontRenderer.trimStringToWidth(text(labels[index]), contentWidth - 64), contentX, y + 8);
+                label(id, fontRenderer.trimStringToWidth(text(index == 3 ? "overlay_glow" : "hurt_tint"), contentWidth - 64), contentX, y + 8);
                 addButton(new GuiNpcButtonYesNo(id, contentX + contentWidth - 58, y + 2, 48, 20,
                         index == 3 ? data().isOverlayGlowing() : data().isHurtTintEnabled()));
+            } else if (index == 6) {
+                int columnWidth = (contentWidth - 10 - 52 - 6) / 2;
+                int heightX = contentX + columnWidth + 6;
+                label(32, text("hitbox_width"), contentX, y);
+                field(32, contentX, y + 11, columnWidth, Float.toString(data().getWidth()));
+                label(33, text("hitbox_height"), heightX, y);
+                field(33, heightX, y + 11, columnWidth, Float.toString(data().getHeight()));
+                button(36, contentX + contentWidth - 10 - 46, y + 10, 46, 20, text("sync_hitbox"));
             } else {
                 int id = 30 + index - 4;
                 label(id, text(labels[index]), contentX, y);
@@ -258,6 +267,13 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
         } else if (id == 841) { browseTarget = 0; message = ""; }
         else if (id == 34) data().setEnableHurtTint(((GuiNpcButtonYesNo)button).getBoolean());
         else if (id == 35) { data().setOverlayGlowing(((GuiNpcButtonYesNo)button).getBoolean()); npc.updateClient = true; }
+        else if (id == 36) {
+            if (preview.measureModel(data().getModel())) {
+                data().setWidth(preview.modelWidth());
+                data().setHeight(preview.modelHeight());
+                message = "";
+            } else message = text("sync_hitbox_unavailable");
+        }
         else if (id == 830) {
             if (section == 1) data().addAttack(); else if (section == 2) data().addHurtAnim(); else data().addDeathAnim();
             offsets[section] = Math.max(0, count() - visibleRows);
@@ -341,7 +357,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
         sizeComparison.render(px, py + viewH, pw, preview.modelWidth(), preview.modelHeight(), data().getWidth(), data().getHeight());
         fontRenderer.drawString(fontRenderer.trimStringToWidth(animation.isEmpty() ? text("preview") : animation, pw - 12), px + 6, py + ph - 13, 0xcccccc);
         if (browseTarget != 0) renderBrowser(mouseX, mouseY);
-        else if (tab == 0) scrollBar(contentX + contentWidth - 6, 9, modelOffset, 34);
+        else if (tab == 0) scrollBar(contentX + contentWidth - 6, MODEL_ROWS, modelOffset, 34);
         else if (section != 0) {
             for (int row = 0; row < Math.min(visibleRows, count() - offsets[section]); row++) drawRect(contentX, listTop + row * 24, contentX + contentWidth, listTop + row * 24 + 23, (row & 1) == 0 ? 0xffb6b6b6 : 0xffc0c0c0);
             for (Header header : headers) fontRenderer.drawString(header.value, header.x, header.y, 0x555555);
@@ -363,6 +379,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
         }
         for (GuiButton b : buttonList) if (mouseX >= b.x && mouseX < b.x + b.width && mouseY >= b.y && mouseY < b.y + b.height) {
             if (b.id == 35) tooltip = text("overlay_glow_hint");
+            else if (b.id == 36) tooltip = text("sync_hitbox_help");
             else if (b.id == 823) tooltip = text("death_hold_help");
             else if (b.id >= 700 && b.id < 720) tooltip = text("delete_help");
             else if (b.id >= 600 && b.id < 620) tooltip = sounds()[b.id - 600];
@@ -464,7 +481,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
         if (browseTarget != 0) {
             if (x < contentX + directoryWidth) directoryOffset = MathHelper.clamp(directoryOffset + step, 0, Math.max(0, directories.size() - visibleRows));
             else browseOffset = MathHelper.clamp(browseOffset + step, 0, Math.max(0, filtered.size() - visibleRows));
-        } else { if (tab == 0) modelOffset = MathHelper.clamp(modelOffset + step, 0, Math.max(0, 9 - visibleRows));
+        } else { if (tab == 0) modelOffset = MathHelper.clamp(modelOffset + step, 0, Math.max(0, MODEL_ROWS - visibleRows));
             else offsets[section] = MathHelper.clamp(offsets[section] + step, 0, Math.max(0, count() - visibleRows)); initGui(); }
     }
     @Override public void mouseClicked(int x, int y, int button) {
@@ -494,7 +511,7 @@ public class GuiGeckoEditor extends SubGuiInterface implements ITextfieldListene
     }
     private void scrollTo(int y, int rh) {
         GuiNpcTextField.unfocus();
-        int max = Math.max(0, (browseTarget != 0 ? draggingDirectories ? directories.size() : filtered.size() : tab == 0 ? 9 : count()) - visibleRows);
+        int max = Math.max(0, (browseTarget != 0 ? draggingDirectories ? directories.size() : filtered.size() : tab == 0 ? MODEL_ROWS : count()) - visibleRows);
         int offset = MathHelper.clamp(Math.round((y - listTop) / (float)(visibleRows * rh) * max), 0, max);
         if (browseTarget != 0) { if (draggingDirectories) directoryOffset = offset; else browseOffset = offset; }
         else { if (tab == 0) modelOffset = offset; else offsets[section] = offset; initGui(); }

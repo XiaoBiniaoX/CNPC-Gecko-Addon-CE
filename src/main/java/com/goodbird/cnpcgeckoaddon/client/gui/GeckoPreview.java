@@ -28,7 +28,6 @@ import javax.vecmath.Vector4f;
 public final class GeckoPreview {
     private final PreviewEntity entity;
     private final RenderCustomModel renderer;
-    private final ModelCustom provider;
     private GeoModel measured;
     private float[] bounds = {-0.5F, 0F, -0.5F, 0.5F, 2F, 0.5F};
 
@@ -41,7 +40,6 @@ public final class GeckoPreview {
             manager.entityRenderMap.put(PreviewEntity.class, new RenderCustomModel(manager, new PreviewModel()));
         }
         renderer = (RenderCustomModel) manager.entityRenderMap.get(PreviewEntity.class);
-        provider = (ModelCustom) renderer.getGeoModelProvider();
     }
 
     public void render(int x, int y, int w, int h, EntityNPCInterface npc, String model,
@@ -61,21 +59,7 @@ public final class GeckoPreview {
             AnimationData data = entity.getFactory().getOrCreateAnimationData(renderer.getUniqueID(entity));
             for (AnimationController controller : data.getAnimationControllers().values()) controller.markNeedsReload();
         }
-        GeoModel geo = provider.getModel(provider.getModelLocation(entity));
-        if (measured != geo) {
-            measured = geo;
-            AnimationData data = entity.getFactory().getOrCreateAnimationData(renderer.getUniqueID(entity));
-            data.clearSnapshotCache();
-            for (AnimationController controller : data.getAnimationControllers().values()) {
-                controller.getBoneAnimationQueues().clear();
-                controller.markNeedsReload();
-            }
-            float[] box = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
-                    Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
-            MatrixStack stack = new MatrixStack();
-            for (GeoBone bone : geo.topLevelBones) measure(bone, stack, box);
-            if (Float.isFinite(box[0])) bounds = box;
-        }
+        if (!measureModel(model)) return;
         float bw = Math.max(0.1F, bounds[3] - bounds[0]);
         float bh = Math.max(0.1F, bounds[4] - bounds[1]);
         float bd = Math.max(0.1F, bounds[5] - bounds[2]);
@@ -117,6 +101,28 @@ public final class GeckoPreview {
 
     public float modelWidth() { return Math.max(0.1F, bounds[3] - bounds[0]); }
     public float modelHeight() { return Math.max(0.1F, bounds[4] - bounds[1]); }
+
+    /** Measure the selected static geometry, never a stale browser preview or animated pose. */
+    public boolean measureModel(String model) {
+        GeoModel geo = GeckoLibCache.getInstance().getGeoModels().get(EditorResources.parse(model));
+        if (geo == null) return false;
+        if (measured != geo) {
+            float[] box = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
+                    Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
+            MatrixStack stack = new MatrixStack();
+            for (GeoBone bone : geo.topLevelBones) measure(bone, stack, box);
+            if (!Float.isFinite(box[0])) return false;
+            measured = geo;
+            bounds = box;
+            AnimationData data = entity.getFactory().getOrCreateAnimationData(renderer.getUniqueID(entity));
+            data.clearSnapshotCache();
+            for (AnimationController controller : data.getAnimationControllers().values()) {
+                controller.getBoneAnimationQueues().clear();
+                controller.markNeedsReload();
+            }
+        }
+        return true;
+    }
 
     private static void measure(GeoBone bone, MatrixStack stack, float[] box) {
         BoneSnapshot pose = bone.getInitialSnapshot();

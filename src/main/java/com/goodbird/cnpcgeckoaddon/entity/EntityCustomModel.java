@@ -143,7 +143,16 @@ public class EntityCustomModel extends EntityCreature implements IAnimatable, IA
         }
         int transition = Math.max(0, transitionLengthTicks);
         if (resumedFromDeath) { transition = 0; resumedFromDeath = false; }
-        if (!event.isMoving() || walkAnimName.isEmpty()) {
+        boolean moving = event.isMoving();
+        if (npcRef != null && !npcRef.isRiding()) {
+            // Slow steps and client-side wall travel may have no limb swing.
+            // Read actual tick displacement, including Y; velocity/AI intent can persist at rest.
+            double dx = npcRef.posX - npcRef.prevPosX;
+            double dy = npcRef.posY - npcRef.prevPosY;
+            double dz = npcRef.posZ - npcRef.prevPosZ;
+            moving |= dx * dx + dy * dy + dz * dz > 1.0E-6;
+        }
+        if (!moving || walkAnimName.isEmpty()) {
             if (!idleAnimName.isEmpty()) {
                 applyLoop(controller, new AnimationBuilder().loop(idleAnimName), transition);
             } else {

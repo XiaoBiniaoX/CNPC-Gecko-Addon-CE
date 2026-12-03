@@ -35,6 +35,15 @@ import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.core.manager.AnimationData;
 
 public class CommonHooks {
+    private static double getBoxGapSquared(Entity first, Entity second) {
+        AxisAlignedBB firstBox = first.getEntityBoundingBox();
+        AxisAlignedBB secondBox = second.getEntityBoundingBox();
+        double dx = Math.max(0, Math.max(firstBox.minX - secondBox.maxX, secondBox.minX - firstBox.maxX));
+        double dy = Math.max(0, Math.max(firstBox.minY - secondBox.maxY, secondBox.minY - firstBox.maxY));
+        double dz = Math.max(0, Math.max(firstBox.minZ - secondBox.maxZ, secondBox.minZ - firstBox.maxZ));
+        return dx * dx + dy * dy + dz * dz;
+    }
+
     @Hook(injectOnExit = true)
     public static void writeToNBT(DataDisplay data, NBTTagCompound nbttagcompound) {
         ICustomModelData modeldata = data.npc.getCapability(CustomModelDataProvider.DATA_CAP, null);
@@ -168,7 +177,8 @@ public class CommonHooks {
                 soundId, pos.getX(), pos.getY(), pos.getZ(), 1.0f, 1.0f);
     }
 
-    @Hook(returnCondition = ReturnCondition.ON_TRUE, targetMethod = "attackEntityAsMob")
+    // Hook true suppresses the call; the intercepted attack must report false, not a successful hit.
+    @Hook(returnCondition = ReturnCondition.ON_TRUE, booleanReturnConstant = false, targetMethod = "attackEntityAsMob")
     public static boolean onAttackEntityAsMob(EntityNPCInterface npc, Entity target) {
         if (!(npc instanceof EntityCustomNpc) || target == null) {
             return false;
@@ -188,13 +198,8 @@ public class CommonHooks {
         }
         // CNPC's width-based spherical reach also expands vertically. Use the actual box gap.
         // Check before the frame bypass so delayed damage cannot hit a target that moved away.
-        AxisAlignedBB sourceBox = npc.getEntityBoundingBox();
-        AxisAlignedBB targetBox = target.getEntityBoundingBox();
-        double dx = Math.max(0, Math.max(sourceBox.minX - targetBox.maxX, targetBox.minX - sourceBox.maxX));
-        double dy = Math.max(0, Math.max(sourceBox.minY - targetBox.maxY, targetBox.minY - sourceBox.maxY));
-        double dz = Math.max(0, Math.max(sourceBox.minZ - targetBox.maxZ, targetBox.minZ - sourceBox.maxZ));
         double range = npc.stats.melee.getRange();
-        if (dx * dx + dy * dy + dz * dz > range * range) {
+        if (getBoxGapSquared(npc, target) > range * range) {
             return true;
         }
         if (em.frameAttackInProgress) {
