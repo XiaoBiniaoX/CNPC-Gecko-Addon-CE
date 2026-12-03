@@ -44,7 +44,7 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
     private static final int ANIM_ROW_H = 24;
     private static final int BROWSE_ROW_H = 22;
     private static final int MODEL_ROW_H = 34;
-    private static final int MODEL_ROWS = 9;
+    private static final int MODEL_ROWS = 8;
     private static final int SCROLL_GUTTER = 10;
 
     private int tab;
@@ -146,20 +146,29 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
         listTop = contentY;
         visibleRows = Math.max(1, (bottom - listTop) / MODEL_ROW_H);
         modelOffset = Mth.clamp(modelOffset, 0, Math.max(0, MODEL_ROWS - visibleRows));
-        String[] labels = {"outer_model", "skin", "overlay", "overlay_glow", "head_bone", "transition_length", "hitbox_width", "hitbox_height", "hurt_tint"};
+        String[] labels = {"outer_model", "skin", "overlay", "overlay_glow", "head_bone", "transition_length", "hurt_tint"};
         String[] values = {data().getModel(), npc.display.getSkinTexture(), npc.display.getOverlayTexture(),
-                "", data().getHeadBoneName(), "" + data().getTransitionLengthTicks(), "" + data().getWidth(), "" + data().getHeight()};
+                "", data().getHeadBoneName(), "" + data().getTransitionLengthTicks()};
         for (int row = 0; row < Math.min(visibleRows, MODEL_ROWS - modelOffset); row++) {
             int index = modelOffset + row, y = listTop + row * MODEL_ROW_H;
             if (index < 3) resourceField(10 + index, y, labels[index], values[index]);
             else if (index == 3) {
                 addLabel(new GuiLabel(35, font.plainSubstrByWidth(text("overlay_glow"), contentWidth - SCROLL_GUTTER - 54), contentX, y + 8, 0x404040));
                 addButton(new GuiButtonYesNo(this, 35, contentX + contentWidth - SCROLL_GUTTER - 48, y + 2, 48, 20, npc.display.isOverlayGlowing()));
-            } else if (index < 8) {
+            } else if (index < 6) {
                 int id = 30 + index - 4;
                 addLabel(new GuiLabel(id, text(labels[index]), contentX, y, 0x404040));
                 GuiTextFieldNop input = field(id, contentX, y + 11, contentWidth - SCROLL_GUTTER, values[index]);
                 if (id == 31) input.setNumbersOnly().setMinMaxDefault(0, Integer.MAX_VALUE, data().getTransitionLengthTicks());
+            } else if (index == 6) {
+                int available = contentWidth - SCROLL_GUTTER - 52;
+                int columnWidth = (available - 6) / 2;
+                int heightX = contentX + columnWidth + 6;
+                addLabel(new GuiLabel(32, text("hitbox_width"), contentX, y, 0x404040));
+                field(32, contentX, y + 11, columnWidth, Float.toString(data().getWidth()));
+                addLabel(new GuiLabel(33, text("hitbox_height"), heightX, y, 0x404040));
+                field(33, heightX, y + 11, columnWidth, Float.toString(data().getHeight()));
+                addButton(new GuiButtonNop(this, 36, contentX + contentWidth - SCROLL_GUTTER - 46, y + 10, 46, 20, text("sync_hitbox")));
             } else {
                 addLabel(new GuiLabel(34, font.plainSubstrByWidth(text("hurt_tint"), contentWidth - SCROLL_GUTTER - 54), contentX, y + 8, 0x404040));
                 addButton(new GuiButtonYesNo(this, 34, contentX + contentWidth - SCROLL_GUTTER - 48, y + 2, 48, 20, data().isHurtTintEnabled()));
@@ -443,6 +452,15 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
         } else if (id == 35) {
             npc.display.setOverlayGlowing(((GuiButtonYesNo)button).getBoolean());
             npc.updateClient = true;
+        } else if (id == 36) {
+            if (!preview.measureModel(data().getModel())) {
+                message = text("sync_hitbox_unavailable");
+                init();
+                return;
+            }
+            data().setWidth(preview.modelWidth());
+            data().setHeight(preview.modelHeight());
+            message = "";
         } else if (id == 830) {
             if (section == 1) data().addAttack();
             else if (section == 2) data().addHurtAnim();
@@ -641,6 +659,8 @@ public class GuiGeckoEditor extends GuiNPCInterface implements ITextfieldListene
             }
             GuiButtonNop glow = getButton(35);
             if (glow != null && glow.isMouseOver(mouseX, mouseY)) tooltip = text("overlay_glow_hint");
+            GuiButtonNop syncHitbox = getButton(36);
+            if (syncHitbox != null && syncHitbox.isMouseOver(mouseX, mouseY)) tooltip = text("sync_hitbox_help");
         }
         if (mouseX >= px && mouseX < px + pw && mouseY >= py && mouseY < py + viewH) tooltip = text("view_help");
         String sizeHelp = sizeComparison.tooltip(mouseX - px, mouseY - py - viewH);

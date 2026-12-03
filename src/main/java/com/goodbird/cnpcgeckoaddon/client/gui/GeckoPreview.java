@@ -49,6 +49,14 @@ public final class GeckoPreview {
         return Math.max(0.01f, modelDepth);
     }
 
+    public boolean measureModel(String model) {
+        ResourceLocation modelId = ResourceLocation.tryParse(model);
+        BakedGeoModel baked = modelId == null ? null : GeckoLibCache.getBakedModels().get(modelId);
+        if (baked == null) return false;
+        measure(baked);
+        return true;
+    }
+
     public void render(GuiGraphics graphics, int x, int y, int width, int height,
                        String model, String animationFile, ResourceLocation texture, ResourceLocation overlay, String animation,
                        float rotation, float zoom) {
@@ -81,20 +89,7 @@ public final class GeckoPreview {
         entity.overlay = overlay;
         entity.emissive = npc.display.isOverlayGlowing();
         entity.animation = GeckoLibCache.getBakedAnimations().get(animationId).animations().containsKey(animation) ? animation : "";
-        if (measuredModel != baked) {
-            measuredModel = baked;
-            min.set(Float.POSITIVE_INFINITY);
-            max.set(Float.NEGATIVE_INFINITY);
-            PoseStack pose = new PoseStack();
-            for (GeoBone bone : baked.topLevelBones()) measure(bone, pose);
-            if (!Float.isFinite(min.x)) {
-                min.set(-0.5f, 0, -0.5f);
-                max.set(0.5f, 2, 0.5f);
-            }
-            modelWidth = max.x - min.x;
-            modelHeight = max.y - min.y;
-            modelDepth = max.z - min.z;
-        }
+        measure(baked);
         // 用静态几何包围盒适配；预览旋转后的横向跨度也包含深度，不读取碰撞箱。
         float span = Math.max(0.01f, (float)Math.hypot(max.x - min.x, max.z - min.z));
         float modelHeight = Math.max(0.01f, max.y - min.y);
@@ -150,6 +145,22 @@ public final class GeckoPreview {
         }
         for (GeoBone child : bone.getChildBones()) measure(child, pose);
         pose.popPose();
+    }
+
+    private void measure(BakedGeoModel baked) {
+        if (measuredModel == baked) return;
+        measuredModel = baked;
+        min.set(Float.POSITIVE_INFINITY);
+        max.set(Float.NEGATIVE_INFINITY);
+        PoseStack pose = new PoseStack();
+        for (GeoBone bone : baked.topLevelBones()) measure(bone, pose);
+        if (!Float.isFinite(min.x)) {
+            min.set(-0.5f, 0, -0.5f);
+            max.set(0.5f, 2, 0.5f);
+        }
+        modelWidth = max.x - min.x;
+        modelHeight = max.y - min.y;
+        modelDepth = max.z - min.z;
     }
 
     private static final class PreviewEntity extends EntityCustomModel {
